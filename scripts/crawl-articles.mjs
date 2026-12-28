@@ -65,10 +65,32 @@ function sanitizeProseParagraph(rawLine) {
   if (!rawLine) return '';
   let s = decodeEntities(String(rawLine));
 
+  // 1. Strip Markdown images (even if caption/url contains nested parentheses or quotes)
+  s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]+\.(?:jpg|jpeg|png|webp|gif|svg)[^)]*\)/gi, '');
+  // 2. Strip Markdown links pointing to images; unwrap normal text links [text](url) -> text
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
+  // 3. Strip bare URLs
   s = s.replace(/https?:\/\/\S+/gi, '');
+  // 4. Reject or strip broken Markdown image remnants e.g. `](以Molly為靈感創作的龍泉寶劍...`
+  if (/^\s*!?\s*\]\s*\(/.test(s)) return '';
+  s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
+
+  // 5. Strip OurChinaStory top font-size widget & publish metadata prefix e.g. `A-A+刊登日期：2026-03-25編輯：埃菲導讀`
+  s = s.replace(
+    /^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/,
+    ''
+  );
+  s = s.replace(/^A-\s*A\+\s*/, '');
+  s = s.replace(/^導讀\s*[：:]\s*/, '');
+
+  // 6. Strip e-essay / prose trailing source attribution & "▶認識作者" button tail
+  s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
+  s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
+  s = s.replace(/[，,、\s]*認識作者[，,、\s]*$/g, '');
+
+  // 7. Strip parenthetical photo credits / source notes
   s = s.replace(
     /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g,
     ''
@@ -77,11 +99,25 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
 
+  // 8. Drop standalone metadata lines, OurChinaStory subheadings, cross-links, GDPR/Cookies & UDN promos
+  if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
+    return '';
+  }
+
   if (
-    /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|責任編輯|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(
+    /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(
       s
     )
   ) {
+    return '';
+  }
+
+  if (/^(?:選自|摘自|節錄自|出自).*《.*》/.test(s) && s.length <= 60) {
+    return '';
+  }
+
+  // Drop unpunctuated short section subheadings e.g. "雲南旅居理由多 文化體驗價更高" so they don't glue onto paragraphs
+  if (s.length <= 26 && !/[，。！？；：]/.test(s)) {
     return '';
   }
 
@@ -113,6 +149,7 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
+  // 9. Reject author biography / columnist blurbs
   let bioScore = 0;
   if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioScore += 1;
   if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioScore += 1;
@@ -135,9 +172,10 @@ function cleanParagraphList(rawLines) {
     if (!trimmed) continue;
 
     if (
-      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(
+      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(
         trimmed
       ) ||
+      /^[▶►▸]\s*認識作者/.test(trimmed) ||
       /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待|閣下提供個人資料|資料保障主任|本網站使用\s*Cookies/i.test(
         trimmed
       )
@@ -152,11 +190,18 @@ function cleanParagraphList(rawLines) {
   }
 
   const stitched = [];
-  for (const cur of cleanedPass) {
+  for (const rawCur of cleanedPass) {
+    // Strip glued 2-part subheading prefixes from previously saved articles e.g. "雲南旅居理由多 文化體驗價更高目前，..."
+    const cur = rawCur.replace(
+      /^[\u4e00-\u9fff]{4,10}\s+[\u4e00-\u9fff]{4,10}(?=(?:目前|此外|同時|然而|如今|近年|過去|隨着|隨著|據悉|據統計|事實上|換言之|總括而言)[，、])/,
+      ''
+    );
+
     if (stitched.length > 0) {
       const prev = stitched[stitched.length - 1];
       const startsWithPunct = /^[，。！？；：、）】」』—…]/.test(cur);
-      const prevIncomplete = !/[。！？…」』）!:?]$/.test(prev) && prev.length < 320;
+      const prevIncomplete =
+        !/[。！？…」』）!:?]$/.test(prev) && prev.length >= 20 && prev.length < 320 && /[，、；：]/.test(prev);
       if (startsWithPunct || prevIncomplete) {
         stitched[stitched.length - 1] = prev + cur;
         continue;
@@ -272,7 +317,7 @@ function extractRealEEssayTitle(cleanedHtml) {
     if (
       countCjk(t) >= 2 &&
       t.length <= 24 &&
-      !/e\s*散文|散文聯播|每週散文|作者簡介|文集簡介|首頁|登入|搜尋|版權|分類|目錄|上一篇|下一篇|回列表/i.test(t)
+      !/e\s*散文|散文聯播|每週散文|作者簡介|認識作者|文集簡介|首頁|登入|搜尋|版權|分類|目錄|上一篇|下一篇|回列表/i.test(t)
     ) {
       return t;
     }
