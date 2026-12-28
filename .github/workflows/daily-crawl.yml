@@ -2,12 +2,11 @@ name: Daily Chinese Reading Crawler
 
 on:
   schedule:
-    # 每天香港時間凌晨 05:00 自動執行 (UTC 21:00)
     - cron: '0 21 * * *'
-  workflow_dispatch: # 支援在 GitHub Actions 頁面手動一鍵觸發測試
+  workflow_dispatch:
 
 permissions:
-  contents: write # 允許 Action 自動將 articles.json 寫回 Repo
+  contents: write
 
 jobs:
   crawl-and-update:
@@ -22,6 +21,8 @@ jobs:
           node-version: '20'
 
       - name: Run Article Crawler & Filter
+        env:
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'
         run: node scripts/crawl-articles.mjs
 
       - name: Commit & Push updated articles.json
