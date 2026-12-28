@@ -758,7 +758,7 @@
     }
   </style>
 </head>
-<body data-theme="parchment" data-fontsize="normal">
+<body data-theme="night" data-fontsize="normal">
   <canvas id="confettiCanvas"></canvas>
 
   <!-- Floating Selection Button -->
@@ -797,9 +797,9 @@
             <button type="button" class="seg-btn" data-set-size="xlarge">特大</button>
           </div>
           <div class="seg-group" role="group" aria-label="主題切換">
-            <button type="button" class="seg-btn active" data-set-theme="parchment">護眼羊皮紙</button>
+            <button type="button" class="seg-btn" data-set-theme="parchment">護眼羊皮紙</button>
             <button type="button" class="seg-btn" data-set-theme="meadow">清新綠意</button>
-            <button type="button" class="seg-btn" data-set-theme="night">夜間模式</button>
+            <button type="button" class="seg-btn active" data-set-theme="night">夜間模式</button>
           </div>
         </div>
       </div>
@@ -1128,7 +1128,7 @@
       const FALLBACK_TERMS_4 = ['歷久彌新', '慢工細活', '豁達從容', '張弛有度', '潛移默化', '千錘百煉', '順其自然', '舉重若輕', '心手合一', '循序漸進'];
 
       /* Storage Keys */
-      const STORE_KEY = 'pk_cn_studio_state_v2';
+      const STORE_KEY = 'pk_cn_studio_state_v3';
 
       function _todayStr() {
         const d = new Date();
@@ -1171,7 +1171,7 @@
             totalWords: 0,
             readIds: [],
             quotes: [],
-            theme: 'parchment',
+            theme: 'night',
             fontSize: 'normal'
           };
         } else {
@@ -1184,6 +1184,7 @@
           if (!Array.isArray(data.quotes)) data.quotes = [];
           if (typeof data.totalWords !== 'number') data.totalWords = 0;
           if (typeof data.streak !== 'number' || data.streak < 1) data.streak = 1;
+          if (!data.theme) data.theme = 'night';
         }
         return data;
       }
@@ -1326,7 +1327,7 @@
 
       /* Theme & Font Size Application */
       function _applyAppearance() {
-        document.body.setAttribute('data-theme', _state.theme || 'parchment');
+        document.body.setAttribute('data-theme', _state.theme || 'night');
         document.body.setAttribute('data-fontsize', _state.fontSize || 'normal');
         document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
           btn.classList.toggle('active', btn.getAttribute('data-set-theme') === _state.theme);
@@ -1336,50 +1337,60 @@
         });
       }
 
-      /* CORS Proxy Fetch with Strict Timeout */
-      function _fetchWithTimeout(targetUrl, timeoutMs) {
+      /* CORS Proxy Fetch with AbortController & Strict Per-Gateway Timeout */
+      function _fetchViaSingleProxy(proxyPrefix, targetUrl, timeoutMs) {
         return new Promise(function (resolve, reject) {
           let settled = false;
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timer = setTimeout(function () {
             if (!settled) {
               settled = true;
+              if (ctrl) {
+                try { ctrl.abort(); } catch (e) { /* ignore */ }
+              }
               reject(new Error('timeout'));
             }
           }, timeoutMs);
 
-          function tryGateway(idx) {
-            if (idx >= PROXY_GATEWAYS.length) {
+          const reqOpts = ctrl ? { signal: ctrl.signal } : {};
+          fetch(proxyPrefix + encodeURIComponent(targetUrl), reqOpts)
+            .then(function (res) {
+              if (!res.ok) throw new Error('status_' + res.status);
+              return res.text();
+            })
+            .then(function (txt) {
+              if (!settled) {
+                if (txt && txt.length > 200) {
+                  settled = true;
+                  clearTimeout(timer);
+                  resolve(txt);
+                } else {
+                  settled = true;
+                  clearTimeout(timer);
+                  reject(new Error('empty_payload'));
+                }
+              }
+            })
+            .catch(function (err) {
               if (!settled) {
                 settled = true;
                 clearTimeout(timer);
-                reject(new Error('all_gateways_failed'));
+                reject(err);
               }
-              return;
-            }
-            const proxyUrl = PROXY_GATEWAYS[idx] + encodeURIComponent(targetUrl);
-            fetch(proxyUrl)
-              .then(function (res) {
-                if (!res.ok) throw new Error('status_' + res.status);
-                return res.text();
-              })
-              .then(function (html) {
-                if (!settled && html && html.length > 200) {
-                  settled = true;
-                  clearTimeout(timer);
-                  resolve(html);
-                } else if (!settled) {
-                  tryGateway(idx + 1);
-                }
-              })
-              .catch(function () {
-                if (!settled) {
-                  tryGateway(idx + 1);
-                }
-              });
-          }
-
-          tryGateway(0);
+            });
         });
+      }
+
+      async function _fetchWithTimeout(targetUrl, totalBudgetMs) {
+        const perGatewayMs = Math.max(900, Math.floor(totalBudgetMs / PROXY_GATEWAYS.length));
+        for (let i = 0; i < PROXY_GATEWAYS.length; i++) {
+          try {
+            return await _fetchViaSingleProxy(PROXY_GATEWAYS[i], targetUrl, perGatewayMs);
+          } catch (e) {
+            /* move immediately to next gateway */
+          }
+        }
+        throw new Error('all_gateways_failed');
       }
 
       /* DOM Smart Article Extractor */
@@ -1478,46 +1489,8 @@
         return links;
       }
 
-      /* Attempt Remote Crawl Within Total 3.8s Budget, Fallback Seamlessly */
-      async function _acquireNextArticle() {
-        const shuffledFeeds = REMOTE_FEEDS.slice().sort(function () { return Math.random() - 0.5; });
-        const startTs = Date.now();
-
-        for (let i = 0; i < Math.min(2, shuffledFeeds.length); i++) {
-          const elapsed = Date.now() - startTs;
-          if (elapsed > 3500) break;
-
-          const feedUrl = shuffledFeeds[i];
-          try {
-            const feedHtml = await _fetchWithTimeout(feedUrl, Math.max(1200, 3800 - elapsed));
-            const directArt = _extractArticleFromDOM(feedHtml, feedUrl);
-            if (directArt && !_state.readIds.includes(directArt.id)) {
-              return directArt;
-            }
-
-            const subLinks = _extractCandidateLinks(feedHtml, feedUrl)
-              .sort(function () { return Math.random() - 0.5; })
-              .slice(0, 3);
-
-            for (let j = 0; j < subLinks.length; j++) {
-              const nowElapsed = Date.now() - startTs;
-              if (nowElapsed > 3800) break;
-              try {
-                const subHtml = await _fetchWithTimeout(subLinks[j], Math.max(1000, 4000 - nowElapsed));
-                const parsed = _extractArticleFromDOM(subHtml, subLinks[j]);
-                if (parsed && !_state.readIds.includes(parsed.id)) {
-                  return parsed;
-                }
-              } catch (subErr) {
-                /* silent discard & try next */
-              }
-            }
-          } catch (err) {
-            /* proxy blocked or timeout -> move to fallback */
-          }
-        }
-
-        /* High-quality Local Fallback Pool with Non-Repeating Guarantee */
+      /* High-quality Local Fallback Selection */
+      function _pickLocalArticle() {
         const verifiedLocal = LOCAL_ANTHOLOGY.filter(function (art) {
           return _verifyRenderMetrics(art.title, art.paragraphs.join('\n'), art.paragraphs.length);
         });
@@ -1544,6 +1517,64 @@
           paragraphs: pick.paragraphs.slice(),
           origin: '精選書庫典藏'
         };
+      }
+
+      /* Remote Crawl Task */
+      async function _crawlRemoteCandidate() {
+        const shuffledFeeds = REMOTE_FEEDS.slice().sort(function () { return Math.random() - 0.5; });
+        const startTs = Date.now();
+
+        for (let i = 0; i < Math.min(2, shuffledFeeds.length); i++) {
+          const elapsed = Date.now() - startTs;
+          if (elapsed > 2600) break;
+
+          const feedUrl = shuffledFeeds[i];
+          try {
+            const feedHtml = await _fetchWithTimeout(feedUrl, Math.max(900, 2600 - elapsed));
+            const directArt = _extractArticleFromDOM(feedHtml, feedUrl);
+            if (directArt && !_state.readIds.includes(directArt.id)) {
+              return directArt;
+            }
+
+            const subLinks = _extractCandidateLinks(feedHtml, feedUrl)
+              .sort(function () { return Math.random() - 0.5; })
+              .slice(0, 2);
+
+            for (let j = 0; j < subLinks.length; j++) {
+              const nowElapsed = Date.now() - startTs;
+              if (nowElapsed > 3100) break;
+              try {
+                const subHtml = await _fetchWithTimeout(subLinks[j], Math.max(850, 3300 - nowElapsed));
+                const parsed = _extractArticleFromDOM(subHtml, subLinks[j]);
+                if (parsed && !_state.readIds.includes(parsed.id)) {
+                  return parsed;
+                }
+              } catch (subErr) {
+                /* silent discard & try next */
+              }
+            }
+          } catch (err) {
+            /* proxy blocked or timeout -> move to fallback */
+          }
+        }
+        return null;
+      }
+
+      /* Attempt Remote Crawl Within Strict Hard 3.5s Ceiling, Fallback Seamlessly */
+      async function _acquireNextArticle() {
+        const hardDeadline = new Promise(function (resolve) {
+          setTimeout(function () { resolve(null); }, 3500);
+        });
+        let remoteArt = null;
+        try {
+          remoteArt = await Promise.race([_crawlRemoteCandidate(), hardDeadline]);
+        } catch (e) {
+          remoteArt = null;
+        }
+        if (remoteArt) {
+          return remoteArt;
+        }
+        return _pickLocalArticle();
       }
 
       /* Shuffle Utility */
@@ -2101,7 +2132,7 @@
         el.quizSection.classList.remove('active');
         el.articleView.style.display = 'none';
         el.loadingView.style.display = 'block';
-        el.loadingMsg.textContent = '正在透過安全過濾引擎尋訪合適的精讀篇章⋯⋯';
+        el.loadingMsg.textContent = '正在為你尋訪今日精選篇章，請稍候⋯⋯';
 
         const art = await _acquireNextArticle();
         _currentArticle = art;
