@@ -1002,34 +1002,46 @@
       var _protoHttps = 'https' + _colonSlash;
 
       var PROXY_GATEWAYS = [
-        { host: 'api.allorigins.win', path: '/raw', param: 'url', mode: 'raw' },
-        { host: 'api.allorigins.win', path: '/get', param: 'url', mode: 'json' },
-        { host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest', mode: 'raw' }
+        { name: 'jina_reader', host: 'r.jina.ai', path: '/', param: '', mode: 'jina' },
+        { name: 'allorigins_raw', host: 'api.allorigins.win', path: '/raw', param: 'url', mode: 'raw' },
+        { name: 'allorigins_json', host: 'api.allorigins.win', path: '/get', param: 'url', mode: 'json' },
+        { name: 'codetabs', host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest', mode: 'raw' }
       ];
 
       function _makeFeed(host, path) {
         return _protoHttps + host + path;
       }
 
-      /* Direct full-article pool (verified real prose/cultural article pages -> 1-hop fast fetch) */
-      var DIRECT_ARTICLE_URLS = [
-        _makeFeed('reading.udn.com', '/read/story/124742/9960314'),
-        _makeFeed('reading.udn.com', '/read/story/124742/9662661'),
-        _makeFeed('reading.udn.com', '/read/story/124742/9605508'),
-        _makeFeed('reading.udn.com', '/read/story/124742/9383278'),
-        _makeFeed('reading.udn.com', '/read/story/7048/9192498'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/12'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/18'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/25'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/117'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286'),
-        _makeFeed('www.ourchinastory.com', '/zh/7894'),
-        _makeFeed('www.ourchinastory.com', '/zh/12758'),
-        _makeFeed('www.ourchinastory.com', '/zh/1110'),
-        _makeFeed('www.ourchinastory.com', '/zh/1203'),
-        _makeFeed('m.orangenews.hk', '/details?recommendId=1260670')
-      ];
+      /* Direct full-article pool: randomized IDs + verified literary/cultural pages */
+      function _buildDynamicDirectUrls() {
+        /* e-essay.com.tw/index.php/essay/book/page/1..130 and broadcast/page/1..300 host hundreds of prose essays */
+        var bookPage1 = Math.floor(Math.random() * 120) + 1;
+        var bookPage2 = Math.floor(Math.random() * 120) + 1;
+        var bcastPage = Math.floor(Math.random() * 290) + 10;
+
+        var staticVerified = [
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/' + bookPage1),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/' + bookPage2),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/' + bcastPage),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/12'),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/18'),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/25'),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/117'),
+          _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9960314'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9662661'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9605508'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9383278'),
+          _makeFeed('reading.udn.com', '/read/story/7048/9192498'),
+          _makeFeed('www.ourchinastory.com', '/zh/7894'),
+          _makeFeed('www.ourchinastory.com', '/zh/12758'),
+          _makeFeed('www.ourchinastory.com', '/zh/1110'),
+          _makeFeed('www.ourchinastory.com', '/zh/1203'),
+          _makeFeed('m.orangenews.hk', '/details?recommendId=1260670')
+        ];
+        return staticVerified;
+      }
 
       /* Required 7 index feeds + active category feeds for discovering brand-new articles */
       var INDEX_FEED_URLS = [
@@ -1520,7 +1532,12 @@
           }, timeoutMs);
 
           var reqOpts = ctrl ? { signal: ctrl.signal } : {};
-          var fullUrl = _protoHttps + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
+          var fullUrl = '';
+          if (gateway.mode === 'jina') {
+            fullUrl = _protoHttps + gateway.host + gateway.path + targetUrl;
+          } else {
+            fullUrl = _protoHttps + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
+          }
 
           fetch(fullUrl, reqOpts)
             .then(function (res) {
@@ -1535,7 +1552,7 @@
               if (txt && txt.length > 200) {
                 settled = true;
                 clearTimeout(timer);
-                resolve(txt);
+                resolve({ body: txt, mode: gateway.mode });
               } else {
                 settled = true;
                 clearTimeout(timer);
@@ -1552,7 +1569,7 @@
         });
       }
 
-      /* Parallel Race Across Gateways (resolves as soon as the fastest CORS proxy answers) */
+      /* Parallel Race Across Gateways (resolves as soon as the fastest CORS/Reader gateway answers) */
       function _fetchWithGateways(targetUrl, budgetMs) {
         return new Promise(function (resolve, reject) {
           var done = false;
@@ -1561,10 +1578,10 @@
 
           for (var i = 0; i < total; i++) {
             _fetchViaSingleProxy(PROXY_GATEWAYS[i], targetUrl, budgetMs)
-              .then(function (html) {
+              .then(function (packet) {
                 if (!done) {
                   done = true;
-                  resolve(html);
+                  resolve(packet);
                 }
               })
               .catch(function () {
@@ -1576,6 +1593,65 @@
               });
           }
         });
+      }
+
+      function _parseMarkdownReaderPayload(mdText, sourceUrl) {
+        if (!mdText || typeof mdText !== 'string') return null;
+        var heading = '';
+        var titleMatch = mdText.match(/^Title:\s*(.+)$/m);
+        if (titleMatch && titleMatch[1]) {
+          heading = titleMatch[1].split(/[-|_｜—]/)[0].trim();
+        }
+        var contentBody = mdText;
+        var markerIdx = mdText.indexOf('Markdown Content:');
+        if (markerIdx !== -1) {
+          contentBody = mdText.slice(markerIdx + 17);
+        }
+
+        var rawLines = contentBody.split(/\n+/);
+        var paragraphs = [];
+        var seen = {};
+
+        for (var i = 0; i < rawLines.length; i++) {
+          var ln = rawLines[i];
+          /* Remove markdown image/link syntax while preserving visible anchor text */
+          ln = ln.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+          ln = ln.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+          ln = ln.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
+          if (!heading && _countCjk(ln) >= 3 && ln.length <= 36) {
+            heading = ln;
+            continue;
+          }
+          if (/copyright|版權所有|延伸閱讀|相關文章|點擊閱讀|登入|註冊/i.test(ln)) continue;
+          var cjk = _countCjk(ln);
+          if (cjk >= 26 && ln.length <= 650 && !seen[ln]) {
+            seen[ln] = 1;
+            paragraphs.push(ln);
+          }
+        }
+
+        if (paragraphs.length < 3) return null;
+        var totalCjk = _countCjk(paragraphs.join(''));
+        if (totalCjk < 400 || totalCjk > 3000) return null;
+        if (!heading) heading = '精選人文篇章';
+
+        if (!_verifyRenderMetrics(heading, paragraphs.join('\n'), paragraphs.length)) {
+          return null;
+        }
+
+        var sum = 0;
+        var seedStr = sourceUrl + heading;
+        for (var s = 0; s < seedStr.length; s++) {
+          sum = ((sum << 5) - sum + seedStr.charCodeAt(s)) | 0;
+        }
+        return {
+          id: 'web_' + Math.abs(sum),
+          category: '網路即時精選',
+          title: heading,
+          author: '文化閱讀專欄',
+          paragraphs: paragraphs,
+          origin: '即時連線抓取'
+        };
       }
 
       function _extractArticleFromDOM(html, sourceUrl) {
@@ -1764,12 +1840,145 @@
         };
       }
 
-      /* Live Prefetch Queue + Parallel Direct/Index Discovery */
+      function _extractLinksFromMarkdown(mdText) {
+        if (!mdText) return [];
+        var out = [];
+        var seen = {};
+        var re = /\((https?:\/\/[^)\s]+)\)/g;
+        var m;
+        while ((m = re.exec(mdText)) !== null) {
+          var u = m[1];
+          if (seen[u]) continue;
+          if (/\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/.*\/\d+\.(jhtml|shtml)|details\?recommendId=\d+/i.test(u)) {
+            seen[u] = 1;
+            out.push(u);
+          }
+        }
+        return out;
+      }
+
+      /* Live Prefetch Queue + Same-Origin articles.json Pool (GitHub Actions) + Remote Fallback */
+      var _staticJsonPool = [];
+      var _staticJsonFetched = false;
+      var _staticJsonPromise = null;
       var _prefetchedWebQueue = [];
       var _isPrefetching = false;
 
-      function _tryParseAndAccept(html, url, excludeId) {
-        var art = _extractArticleFromDOM(html, url);
+      function _normalizeStaticEntry(raw, idx) {
+        if (!raw || typeof raw !== 'object') return null;
+        var title = String(raw.title || '').trim();
+        var category = String(raw.category || '每日雲端精選').trim();
+        var author = String(raw.author || raw.source || '文化閱讀專欄').trim();
+        var paras = [];
+
+        if (Array.isArray(raw.paragraphs)) {
+          for (var i = 0; i < raw.paragraphs.length; i++) {
+            var p = String(raw.paragraphs[i] || '').replace(/\s+/g, ' ').trim();
+            if (_countCjk(p) >= 18) paras.push(p);
+          }
+        } else if (typeof raw.content === 'string') {
+          var lines = raw.content.split(/\n+/);
+          for (var j = 0; j < lines.length; j++) {
+            var ln = lines[j].replace(/\s+/g, ' ').trim();
+            if (_countCjk(ln) >= 18) paras.push(ln);
+          }
+        }
+
+        if (!title || paras.length < 3) return null;
+        if (!_verifyRenderMetrics(title, paras.join('\n'), paras.length)) {
+          return null;
+        }
+
+        var idStr = raw.id ? String(raw.id) : ('gh_' + idx + '_' + title.slice(0, 8));
+        return {
+          id: idStr,
+          category: category,
+          title: title,
+          author: author,
+          paragraphs: paras,
+          origin: '每日自動更新書庫'
+        };
+      }
+
+      function _loadStaticArticlesJson() {
+        if (_staticJsonFetched) return Promise.resolve(_staticJsonPool);
+        if (_staticJsonPromise) return _staticJsonPromise;
+
+        /* Skip relative ./articles.json fetch on blob:/about:/data: sandbox origins where relative path cannot exist */
+        var proto = (window.location && window.location.protocol) ? window.location.protocol : '';
+        if (proto !== 'http:' && proto !== 'https:') {
+          _staticJsonFetched = true;
+          return Promise.resolve(_staticJsonPool);
+        }
+
+        /* Cache-bust by date so students always receive today's freshly committed articles.json */
+        var jsonUrl = './articles.json?d=' + encodeURIComponent(_todayStr());
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = setTimeout(function () {
+          if (ctrl) {
+            try { ctrl.abort(); } catch (e) {}
+          }
+        }, 2500);
+
+        _staticJsonPromise = fetch(jsonUrl, ctrl ? { signal: ctrl.signal, cache: 'no-cache' } : { cache: 'no-cache' })
+          .then(function (res) {
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('no_static_json');
+            return res.json();
+          })
+          .then(function (data) {
+            _staticJsonFetched = true;
+            var list = Array.isArray(data) ? data : (data && Array.isArray(data.articles) ? data.articles : []);
+            var valid = [];
+            var seenIds = {};
+            for (var i = 0; i < list.length; i++) {
+              var norm = _normalizeStaticEntry(list[i], i);
+              if (norm && !seenIds[norm.id]) {
+                seenIds[norm.id] = 1;
+                valid.push(norm);
+              }
+            }
+            _staticJsonPool = valid;
+            return _staticJsonPool;
+          })
+          .catch(function () {
+            clearTimeout(timer);
+            _staticJsonFetched = true;
+            return _staticJsonPool;
+          });
+
+        return _staticJsonPromise;
+      }
+
+      function _pickFromStaticJsonPool(excludeId) {
+        if (!_staticJsonPool || _staticJsonPool.length === 0) return null;
+        var unread = [];
+        for (var i = 0; i < _staticJsonPool.length; i++) {
+          var item = _staticJsonPool[i];
+          if (!_inArray(_state.readIds, item.id) && item.id !== excludeId) {
+            unread.push(item);
+          }
+        }
+        if (unread.length === 0) return null;
+        var pick = unread[Math.floor(Math.random() * unread.length)];
+        return {
+          id: pick.id,
+          category: pick.category,
+          title: pick.title,
+          author: pick.author,
+          paragraphs: pick.paragraphs.slice(),
+          origin: pick.origin
+        };
+      }
+
+      function _tryParseAndAccept(packet, url, excludeId) {
+        if (!packet || !packet.body) return null;
+        var art = packet.mode === 'jina'
+          ? _parseMarkdownReaderPayload(packet.body, url)
+          : _extractArticleFromDOM(packet.body, url);
+        if (!art && packet.mode === 'jina') {
+          art = _extractArticleFromDOM(packet.body, url);
+        }
         if (!art) return null;
         if (_inArray(_state.readIds, art.id) || art.id === excludeId) return null;
         for (var i = 0; i < _prefetchedWebQueue.length; i++) {
@@ -1779,8 +1988,8 @@
       }
 
       function _crawlRemoteCandidate(excludeId) {
-        /* 1. Fast Track: race 2 direct full-article URLs in parallel (1-hop, ~1.2-2.5s) */
-        var directPicks = _shuffle(DIRECT_ARTICLE_URLS).slice(0, 2);
+        /* 1. Fast Track: race 3 direct full-article URLs (including randomized page IDs) in parallel */
+        var directPicks = _shuffle(_buildDynamicDirectUrls()).slice(0, 3);
         var idxPick = _shuffle(INDEX_FEED_URLS)[0];
 
         return new Promise(function (resolve) {
@@ -1802,9 +2011,9 @@
 
           for (var d = 0; d < directPicks.length; d++) {
             (function (dUrl) {
-              _fetchWithGateways(dUrl, 4200)
-                .then(function (html) {
-                  finishOne(_tryParseAndAccept(html, dUrl, excludeId));
+              _fetchWithGateways(dUrl, 6000)
+                .then(function (packet) {
+                  finishOne(_tryParseAndAccept(packet, dUrl, excludeId));
                 })
                 .catch(function () {
                   finishOne(null);
@@ -1813,21 +2022,24 @@
           }
 
           /* 2. Discovery Track: crawl index feed -> follow freshly published sub-links */
-          _fetchWithGateways(idxPick, 3800)
-            .then(function (idxHtml) {
-              var directFromIdx = _tryParseAndAccept(idxHtml, idxPick, excludeId);
+          _fetchWithGateways(idxPick, 5500)
+            .then(function (idxPacket) {
+              var directFromIdx = _tryParseAndAccept(idxPacket, idxPick, excludeId);
               if (directFromIdx) {
                 finishOne(directFromIdx);
                 return;
               }
-              var subLinks = _shuffle(_extractCandidateLinks(idxHtml, idxPick)).slice(0, 2);
+              var subLinks = idxPacket.mode === 'jina'
+                ? _shuffle(_extractLinksFromMarkdown(idxPacket.body)).slice(0, 2)
+                : _shuffle(_extractCandidateLinks(idxPacket.body, idxPick)).slice(0, 2);
+
               if (subLinks.length === 0) {
                 finishOne(null);
                 return;
               }
-              _fetchWithGateways(subLinks[0], 3800)
-                .then(function (subHtml) {
-                  finishOne(_tryParseAndAccept(subHtml, subLinks[0], excludeId));
+              _fetchWithGateways(subLinks[0], 5500)
+                .then(function (subPacket) {
+                  finishOne(_tryParseAndAccept(subPacket, subLinks[0], excludeId));
                 })
                 .catch(function () {
                   finishOne(null);
@@ -2468,7 +2680,14 @@
         el.quotePopoverBtn.classList.remove('show');
         el.quoteActionBar.classList.remove('visible');
 
-        /* 1. If a live web article was already prefetched in the background, serve it in 0ms! */
+        /* Tier 1: Serve immediately from GitHub Actions ./articles.json pool if already loaded */
+        var staticArtNow = _pickFromStaticJsonPool(prevId);
+        if (staticArtNow) {
+          _renderArticleSession(staticArtNow);
+          return;
+        }
+
+        /* Tier 2: Serve from live prefetched web queue if available */
         while (_prefetchedWebQueue.length > 0) {
           var queuedArt = _prefetchedWebQueue.shift();
           if (queuedArt && queuedArt.id !== prevId && !_inArray(_state.readIds, queuedArt.id)) {
@@ -2478,7 +2697,7 @@
           }
         }
 
-        /* 2. Otherwise render a distinct unread local article immediately, while racing a 3.8s live web fetch */
+        /* Tier 3: Render local curated article in 0ms first so UI never hangs, then upgrade from ./articles.json or live crawl */
         var immediateArt = _pickLocalArticle(prevId);
         _renderArticleSession(immediateArt);
 
@@ -2493,30 +2712,40 @@
             if (_currentArticle) {
               el.artOriginBadge.textContent = _currentArticle.origin;
             }
-            /* Keep prefetching in background for the NEXT click */
             _refillPrefetchBuffer();
           }
         }, 3800);
 
-        _crawlRemoteCandidate(prevId)
-          .then(function (remoteArt) {
-            if (seqId !== _loadSeq) {
-              if (remoteArt) _prefetchedWebQueue.push(remoteArt);
+        /* First try same-origin ./articles.json (generated daily by GitHub Actions, ~50-150ms, zero CORS issues) */
+        _loadStaticArticlesJson()
+          .then(function () {
+            if (settled || seqId !== _loadSeq) return;
+            var ghArt = _pickFromStaticJsonPool(prevId);
+            if (ghArt && !_isArticleCompleted && _maxScrollPct < 25) {
+              settled = true;
+              clearTimeout(guardTimer);
+              _renderArticleSession(ghArt);
               return;
             }
-            if (settled) {
-              /* Arrived slightly after 3.8s: store in prefetch queue so next "Switch Article" gets it instantly! */
-              if (remoteArt) _prefetchedWebQueue.push(remoteArt);
-              return;
-            }
-            settled = true;
-            clearTimeout(guardTimer);
-            if (remoteArt && remoteArt.paragraphs && remoteArt.paragraphs.length >= 3 && !_isArticleCompleted && _maxScrollPct < 25) {
-              _renderArticleSession(remoteArt);
-            } else if (_currentArticle) {
-              el.artOriginBadge.textContent = _currentArticle.origin;
-            }
-            setTimeout(_refillPrefetchBuffer, 500);
+            /* Fallback to live gateway crawl if ./articles.json is not yet deployed or all read */
+            return _crawlRemoteCandidate(prevId).then(function (remoteArt) {
+              if (seqId !== _loadSeq) {
+                if (remoteArt) _prefetchedWebQueue.push(remoteArt);
+                return;
+              }
+              if (settled) {
+                if (remoteArt) _prefetchedWebQueue.push(remoteArt);
+                return;
+              }
+              settled = true;
+              clearTimeout(guardTimer);
+              if (remoteArt && remoteArt.paragraphs && remoteArt.paragraphs.length >= 3 && !_isArticleCompleted && _maxScrollPct < 25) {
+                _renderArticleSession(remoteArt);
+              } else if (_currentArticle) {
+                el.artOriginBadge.textContent = _currentArticle.origin;
+              }
+              setTimeout(_refillPrefetchBuffer, 500);
+            });
           })
           .catch(function () {
             if (settled || seqId !== _loadSeq) return;
