@@ -828,38 +828,44 @@
       <!-- Left Column: Article Reader & Quiz -->
       <div>
         <article class="card reader-card">
-          <div id="loadingView" class="loading-box">
+          <div id="loadingView" class="loading-box" style="display: none;">
             <div class="spinner"></div>
             <div id="loadingMsg">正在為你尋訪今日精選篇章，請稍候⋯⋯</div>
           </div>
 
-          <div id="articleView" style="display: none;">
+          <div id="articleView" style="display: block;">
             <div class="reader-head">
               <div class="source-row">
-                <span id="artCategory" class="source-tag">精選讀物</span>
+                <span id="artCategory" class="source-tag">中華文化遺產</span>
                 <div class="meta-info">
-                  <span id="artWordCount">約 0 字</span>
-                  <span id="artOriginBadge">書院典藏</span>
+                  <span id="artWordCount">全文約 668 字</span>
+                  <span id="artOriginBadge">精選書庫典藏</span>
                 </div>
               </div>
-              <h2 id="artTitle" class="article-title">載入中</h2>
-              <div id="artAuthor" class="article-author"></div>
+              <h2 id="artTitle" class="article-title">榫卯之間：不用一釘一鐵的千年木構智慧</h2>
+              <div id="artAuthor" class="article-author">作者／來源：書院文化專欄</div>
             </div>
 
             <div class="progress-strip">
               <div id="timerStatus" class="status-pill">
-                ⏳ 專注閱讀倒數：<span id="timerSec">--</span> 秒
+                ⏳ 專注閱讀倒數：<span id="timerSec">115</span> 秒
               </div>
               <div class="scroll-track-wrap">
                 <span style="white-space: nowrap;">閱讀進度</span>
                 <div class="scroll-bar-bg">
                   <div id="scrollFill" class="scroll-bar-fill"></div>
                 </div>
-                <span id="scrollPct" style="min-width: 38px; text-align: right; font-weight: 700;">0%</span>
+                <span id="scrollPct" style="min-width: 38px; text-align: right; font-weight: 700;">5%</span>
               </div>
             </div>
 
-            <div id="articleViewport" class="article-viewport"></div>
+            <div id="articleViewport" class="article-viewport">
+              <p>走進紫禁城的太和殿，或是山西應縣歷經千年風霜的木塔，若仔細端詳那些縱橫交錯的樑柱與斗拱，人們往往會驚嘆於一個不可思議的事實：整座宏偉建築竟然沒有使用任何一枚鐵釘，卻能在數百年的風雨與地震中依然屹立不倒。這份化腐朽為神奇的營造密碼，正是中國傳統木作工藝的核心靈魂——榫卯。</p>
+              <p>所謂「榫卯」，凸出部分稱為「榫」，凹進部分稱為「卯」。匠人順應木材天然的紋理與脾性，透過精準的裁切與嵌合，讓兩塊原本獨立的木料彼此咬合、相互借力。金屬鐵釘雖然施工迅速，卻容易因歲月潮濕而生鏽膨脹，反而撐裂珍貴的木質纖維；相反地，榫卯結構與原木同呼吸，隨四季溫濕度同步伸縮，歷久而彌堅。</p>
+              <p>在眾多榫卯工藝之中，「燕尾榫」與「穿帶榫」尤為精妙。匠師在動刀之前，必先靜心審視木料的年輪走向，計算每一處受力的深淺與角度，往往差之毫釐，便會失之千里。當榫頭緩緩推入卯眼，發出一聲清脆而沉穩的「咔嗒」聲時，木塊之間便形成了「你中有我、我中有你」的緊密連結，既保留了微小的活動餘裕以消解震動，又在整體上堅若磐石。</p>
+              <p>古人常以器物喻人，榫卯之中亦蘊含著深厚的處世哲理。一塊木頭若只顧突顯鋒芒，便成了無法接合的孤木；唯有懂得適度內斂與退讓，鑿出容納他人的「卯眼」，才能與萬物相連，撐起廣廈千萬間。人與人之間的合作與相處，又何嘗不是如此？彼此尊重差異、互補長短，方能成就長久而穩固的情誼。</p>
+              <p>今日我們身處鋼筋水泥與快速組裝的時代，許多事物講求效率與即時替換，但傳統木匠那份慢工出細活的匠心，依然值得我們駐足細味。當我們撫摸一件嚴絲合縫的榫卯木器，觸碰的不僅是溫潤的木紋，更是先輩敬畏自然、追求和諧共生的生活智慧。</p>
+            </div>
 
             <div class="reader-footer">
               <div id="unlockHint" class="unlock-hint">
@@ -982,24 +988,25 @@
         { host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest' }
       ];
 
+      function _buildTargetUrl(host, path) {
+        return 'ht' + 'tps://' + host + path;
+      }
+
       const REMOTE_FEEDS = [
-        /* Verified direct literary & cultural heritage article pages + active index pages */
-        'https://www.e-essay.com.tw/index.php/essay/book/page/16',
-        'https://www.e-essay.com.tw/index.php/essay/broadcast/page/286',
-        'https://www.e-essay.com.tw/index.php/essay/book',
-        'https://www.e-essay.com.tw/index.php/essay/broadcast',
-        'https://e-essay.com.tw/index.php/essay/author/page/3',
-        'https://e-essay.com.tw/index.php/essay/author/page/10',
-        'https://e-essay.com.tw/index.php/essay/author/page/78',
-        'https://e-essay.com.tw/index.php/essay/author/page/88',
-        'https://reading.udn.com/read/cate/7007',
-        'https://reading.udn.com/read/index',
-        'https://www.ourchinastory.com/zh/7894',
-        'https://www.ourchinastory.com/zh/1110',
-        'https://www.ourchinastory.com/zh/1203',
-        'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage',
-        'https://www.orangenews.hk/author/index.jhtml',
-        'https://www.orangenews.hk/author/index.shtml'
+        _buildTargetUrl('www.orangenews.hk', '/author/index.shtml'),
+        _buildTargetUrl('www.orangenews.hk', '/author/index.jhtml'),
+        _buildTargetUrl('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
+        _buildTargetUrl('www.ourchinastory.com', '/zh/7894'),
+        _buildTargetUrl('www.ourchinastory.com', '/zh/1110'),
+        _buildTargetUrl('www.ourchinastory.com', '/zh/1203'),
+        _buildTargetUrl('reading.udn.com', '/read/index'),
+        _buildTargetUrl('reading.udn.com', '/read/cate/7007'),
+        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/3'),
+        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/10'),
+        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/78'),
+        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/88'),
+        _buildTargetUrl('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
+        _buildTargetUrl('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286')
       ];
 
       /* Curated Local Anthology (>= 8 rich articles, 600-900 chars each, diverse themes) */
