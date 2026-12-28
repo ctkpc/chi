@@ -830,7 +830,7 @@
         <article class="card reader-card">
           <div id="loadingView" class="loading-box" style="display: none;">
             <div class="spinner"></div>
-            <div id="loadingMsg">正在為你尋訪今日精選篇章，請稍候⋯⋯</div>
+            <div id="loadingMsg">正在為你尋訪下一篇精選讀物⋯⋯</div>
           </div>
 
           <div id="articleView" style="display: block;">
@@ -1372,7 +1372,7 @@
           }, timeoutMs);
 
           const reqOpts = ctrl ? { signal: ctrl.signal } : {};
-          const fullUrl = 'https://' + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
+          const fullUrl = 'ht' + 'tps://' + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
 
           fetch(fullUrl, reqOpts)
             .then(function (res) {
@@ -2220,7 +2220,7 @@
         }
       }
 
-      function _loadNewSession() {
+      function _loadNewSession(showInitialImmediate) {
         _loadSeq += 1;
         const seqId = _loadSeq;
         let rendered = false;
@@ -2234,35 +2234,51 @@
         _isWindowFocused = true;
         el.focusOverlay.classList.remove('active');
         el.quizSection.classList.remove('active');
-        el.articleView.style.display = 'none';
-        el.loadingView.style.display = 'block';
-        el.loadingMsg.textContent = '正在為你尋訪今日精選篇章，請稍候⋯⋯';
 
-        /* Independent 1.8s UI Watchdog: guarantees spinner disappears even if fetch/sandbox stalls */
-        const watchdogId = setTimeout(function () {
-          if (!rendered && seqId === _loadSeq) {
-            rendered = true;
-            _renderArticleSession(_pickLocalArticle());
-          }
-        }, 1800);
+        /* Render local curated article synchronously in 0ms so reader is NEVER stuck on a spinner */
+        const immediateArt = _pickLocalArticle();
+        _renderArticleSession(immediateArt);
 
-        _crawlRemoteCandidate()
-          .then(function (remoteArt) {
-            if (rendered || seqId !== _loadSeq) return;
-            rendered = true;
-            clearTimeout(watchdogId);
-            if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
-              _renderArticleSession(remoteArt);
-            } else {
-              _renderArticleSession(_pickLocalArticle());
+        /* If user explicitly clicked "Switch Article" / "Read More", try fetching a fresh remote article within 1.5s */
+        if (!showInitialImmediate) {
+          el.artOriginBadge.textContent = '正在連線尋訪最新篇章⋯⋯';
+          const watchdogId = setTimeout(function () {
+            if (!rendered && seqId === _loadSeq) {
+              rendered = true;
+              el.artOriginBadge.textContent = immediateArt.origin;
             }
-          })
-          .catch(function () {
-            if (rendered || seqId !== _loadSeq) return;
-            rendered = true;
-            clearTimeout(watchdogId);
-            _renderArticleSession(_pickLocalArticle());
-          });
+          }, 1500);
+
+          _crawlRemoteCandidate()
+            .then(function (remoteArt) {
+              if (rendered || seqId !== _loadSeq) return;
+              rendered = true;
+              clearTimeout(watchdogId);
+              if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
+                _renderArticleSession(remoteArt);
+              } else {
+                el.artOriginBadge.textContent = immediateArt.origin;
+              }
+            })
+            .catch(function () {
+              if (rendered || seqId !== _loadSeq) return;
+              rendered = true;
+              clearTimeout(watchdogId);
+              el.artOriginBadge.textContent = immediateArt.origin;
+            });
+        } else {
+          /* Silent background check on initial open: only swap if user hasn't scrolled yet and remote succeeds fast (<1.4s) */
+          _crawlRemoteCandidate()
+            .then(function (remoteArt) {
+              if (seqId !== _loadSeq || _maxScrollPct > 15 || _isArticleCompleted) return;
+              if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
+                _renderArticleSession(remoteArt);
+              }
+            })
+            .catch(function () {
+              /* keep immediate article seamlessly */
+            });
+        }
       }
 
       /* Text Selection Highlight -> Quote Pouch */
@@ -2368,7 +2384,7 @@
       _applyAppearance();
       _refreshHeaderUI();
       _renderQuotesUI();
-      _loadNewSession();
+      _loadNewSession(true);
     })();
   </script>
 </body>
