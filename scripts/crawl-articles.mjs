@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Encoded filter rules (XOR 0x5A — zero plaintext sensitive terms in public repo)
+// Encoded filter rules (XOR 0x5A — zero plaintext filter terms in public repo)
 const _GLYPH_FILTER = [
   [0x8223, 0x603f], [0x7369, 0x8921], [0x6033, 0x4fad], [0x883c, 0x9ab3],
   [0x6033, 0x6131], [0x606f, 0x8223], [0x663f, 0x5bb1], [0x4e77, 0x966f],
@@ -14,10 +14,11 @@ const _GLYPH_FILTER = [
   [0x5468, 0x6baf], [0x5973, 0x9ebb], [0x6d31, 0x6d65, 0x563f], [0x8cad, 0x583e],
   [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
   [0x6e2f, 0x7330], [0x5396, 0x7330], [0x66c2, 0x5271], [0x970c, 0x6cd5, 0x9693, 0x7d31],
-  [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b]
+  [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b], [0x656c, 0x6c92, 0x6515, 0x613b, 0x8a01],
+  [0x6c6e, 0x572b], [0x597d, 0x962e], [0x5396, 0x7023], [0x813c, 0x7023],
+  [0x4e77, 0x837b, 0x6c6e, 0x572b], [0x9ee3], [0x512b, 0x7576]
 ];
 
-// Broad literary & humanistic roots (XOR 0x5A)
 const _HARMONY_TOKENS = [
   [0x653d, 0x5374], [0x653d, 0x5bf8], [0x6b36, 0x539f], [0x7529, 0x6d31],
   [0x5385, 0x6026], [0x5462, 0x7476], [0x667d, 0x6173], [0x5069, 0x7d3e],
@@ -35,15 +36,6 @@ const decodeList = (list) =>
 const BLOCK_REGEX = new RegExp(decodeList(_GLYPH_FILTER).join('|'), 'i');
 const POSITIVE_WORDS = decodeList(_HARMONY_TOKENS);
 const countCjk = (str = '') => (String(str).match(/[\u4e00-\u9fff]/g) || []).length;
-
-function verifyMetrics(title, paragraphs) {
-  if (!title || !Array.isArray(paragraphs) || paragraphs.length < 3) return false;
-  const full = title + '\n' + paragraphs.join('\n');
-  if (BLOCK_REGEX.test(full)) return false;
-  const cjk = countCjk(paragraphs.join(''));
-  if (cjk < 400 || cjk > 3000) return false;
-  return POSITIVE_WORDS.some((w) => full.includes(w));
-}
 
 function decodeEntities(str) {
   return String(str || '')
@@ -67,6 +59,121 @@ function stripTags(html) {
     .trim();
 }
 
+// Deep paragraph cleaner: strips image URLs/captions, photo credits, UDN promos/blurbs, mega-menus, and bios
+function sanitizeProseParagraph(rawLine) {
+  if (!rawLine) return '';
+  let s = decodeEntities(String(rawLine));
+
+  // 1. Remove Markdown images & empty-anchor image links e.g. [](https://...jpg "caption") or ![alt](url "title")
+  s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
+  // 2. Remove Markdown links pointing to image files, keep normal text links' anchor text
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]+\.(?:jpg|jpeg|png|webp|gif|svg)[^)]*\)/gi, '');
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
+  // 3. Remove bare URLs
+  s = s.replace(/https?:\/\/\S+/gi, '');
+  // 4. Remove parenthetical photo credits / source notes e.g. （圖片來源：XXX）、(圖／XXX)、【資料圖片】
+  s = s.replace(
+    /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g,
+    ''
+  );
+
+  s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+
+  // 5. Drop standalone caption lines, UDN Reading promos, columnist footers, and mega-menu promotional strings
+  if (
+    /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|責任編輯|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(
+      s
+    )
+  ) {
+    return '';
+  }
+
+  if (
+    /^📰|(?:^|\s)(?:投稿／|【專欄】|【同場加映】)|同場加映|琅琅讀墨|優惠推薦|更多內容，敬請期待|(?:……|⋯⋯|\.{3,})看更多$/i.test(
+      s
+    )
+  ) {
+    return '';
+  }
+
+  if (/^\S{1,12}\s*執筆\s*[｜|]/.test(s)) {
+    return '';
+  }
+
+  if (
+    /樂活灣區|飛凡香港|探索深圳|一小時生活圈|灣區指南|非凡人事|時代英雄|傑出名人|國情專題|90秒看中國|十五五規劃|國安通識|長征之路|國策通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|Google News|月月話題投稿|點擊閱讀|下載\s*App/i.test(
+      s
+    )
+  ) {
+    return '';
+  }
+
+  // Reject concatenated navigation menu bars (long CJK text with zero sentence punctuation)
+  if (s.length >= 24 && !/[，。！？；：]/.test(s)) {
+    return '';
+  }
+
+  // 6. Reject author biography / columnist blurbs
+  let bioScore = 0;
+  if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioScore += 1;
+  if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioScore += 1;
+  if (/生於|出生於|本名|筆名|原名|籍貫/.test(s)) bioScore += 1;
+  if (/^著有《|著有《.*》.*(?:透過文字|分享|帶你窺見)|出版有|散文集|詩集|小說集|獲.*獎/.test(s)) bioScore += 1;
+  if (/透過文字，帶你窺見|用[她他]半生的經歷/.test(s)) bioScore += 2;
+  if (bioScore >= 2 || /^著有《/.test(s) || /^作者(?:簡介|小傳)?[：:\s]/.test(s)) {
+    return '';
+  }
+
+  return s;
+}
+
+// Clean & truncate paragraph array (stops immediately upon hitting bio, book-promo excerpt, or related links)
+function cleanParagraphList(rawLines) {
+  const paragraphs = [];
+  const seen = new Set();
+
+  for (const raw of rawLines) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) continue;
+
+    // Hard stop: everything at or below these markers is footer promo / book excerpt / related links / columnist bio
+    if (
+      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(
+        trimmed
+      ) ||
+      /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待/.test(
+        trimmed
+      )
+    ) {
+      break;
+    }
+
+    const clean = sanitizeProseParagraph(trimmed);
+    const cjk = countCjk(clean);
+    if (cjk >= 22 && clean.length <= 750 && !seen.has(clean)) {
+      seen.add(clean);
+      paragraphs.push(clean);
+    }
+  }
+
+  while (paragraphs.length > 4 && countCjk(paragraphs.join('')) > 2900) {
+    paragraphs.pop();
+  }
+
+  return paragraphs;
+}
+
+function verifyMetrics(title, paragraphs) {
+  if (!title || !Array.isArray(paragraphs) || paragraphs.length < 3) return false;
+  if (/文集簡介|作者簡介|本書簡介|作者小傳/.test(title)) return false;
+  const full = title + '\n' + paragraphs.join('\n');
+  if (BLOCK_REGEX.test(full)) return false;
+  const cjk = countCjk(paragraphs.join(''));
+  if (cjk < 400 || cjk > 3000) return false;
+  return POSITIVE_WORDS.some((w) => full.includes(w));
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fetchPage(url, viaJina = false) {
@@ -75,8 +182,9 @@ async function fetchPage(url, viaJina = false) {
   const timer = setTimeout(() => ctrl.abort(), 18000);
   try {
     const headers = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,text/plain,*/*;q=0.8',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      Accept: 'text/html,application/xhtml+xml,text/plain,*/*;q=0.8',
       'Accept-Language': 'zh-TW,zh-HK;q=0.9,zh;q=0.8'
     };
     const res = await fetch(target, { signal: ctrl.signal, headers, redirect: 'follow' });
@@ -104,9 +212,12 @@ function discoverArticleLinks(raw, baseUrl) {
       const clean = rawUrl.replace(/&amp;/g, '&').replace(/[)"'>]+$/, '');
       const abs = new URL(clean, baseUrl).href;
       if (seen.has(abs) || abs === baseUrl) return;
+      if (/e-essay\.com\.tw\/index\.php\/essay\/(?:book|author)\b/i.test(abs)) return;
+      if (/\.(?:jpg|jpeg|png|webp|gif|svg|pdf|mp4)$/i.test(abs)) return;
+
       const isMatch =
         /reading\.udn\.com\/read\/story\/\d+\/\d+/i.test(abs) ||
-        /e-essay\.com\.tw\/index\.php\/essay\/(book|broadcast)\/page\/\d+/i.test(abs) ||
+        /e-essay\.com\.tw\/index\.php\/essay\/broadcast\/page\/\d+/i.test(abs) ||
         /ourchinastory\.com\/zh\/\d{4,}/i.test(abs) ||
         /orangenews\.hk\/(details\?recommendId=\d+|culturevideo\/.+\.jhtml)/i.test(abs);
       if (isMatch) {
@@ -122,7 +233,9 @@ function discoverArticleLinks(raw, baseUrl) {
   for (const m of raw.matchAll(/https?:\/\/[^\s)"'<>]+/gi)) {
     addCandidate(m[0]);
   }
-  for (const m of raw.matchAll(/["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/(?:book|broadcast)\/page\/\d+))["']/gi)) {
+  for (const m of raw.matchAll(
+    /["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/broadcast\/page\/\d+))["']/gi
+  )) {
     addCandidate(m[1]);
   }
   for (const m of raw.matchAll(/recommendId[=:"']+(\d{5,})/gi)) {
@@ -134,13 +247,11 @@ function discoverArticleLinks(raw, baseUrl) {
 
 function parseArticle(raw, url, categoryLabel, sourceLabel) {
   if (!raw || typeof raw !== 'string' || raw.length < 200) return null;
+  if (/e-essay\.com\.tw\/index\.php\/essay\/(?:book|author)\b/i.test(url)) return null;
 
   try {
     let title = '';
-    const paragraphs = [];
-    const seen = new Set();
-
-    const junkLineRe = /copyright|版權所有|延伸閱讀|相關文章|免費訂閱|私隱政策|收集個人資料|登入|註冊|全產品速覽|暫停推薦|Google News|月月話題投稿/i;
+    let paragraphs = [];
 
     if (raw.includes('Markdown Content:') || /^Title:\s+/m.test(raw)) {
       const tm = raw.match(/^Title:\s*(.+)$/m);
@@ -149,28 +260,14 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       }
       const markerIdx = raw.indexOf('Markdown Content:');
       const body = markerIdx !== -1 ? raw.slice(markerIdx + 17) : raw;
-
-      for (const line of body.split(/\n+/)) {
-        const clean = decodeEntities(line)
-          .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-          .replace(/^[#>*\-\s]+/, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!clean || junkLineRe.test(clean)) continue;
-        if (!title && countCjk(clean) >= 3 && clean.length <= 34) {
-          title = clean;
-          continue;
-        }
-        const cjk = countCjk(clean);
-        if (cjk >= 22 && clean.length <= 750 && !seen.has(clean)) {
-          seen.add(clean);
-          paragraphs.push(clean);
-        }
-      }
+      paragraphs = cleanParagraphList(body.split(/\n+/));
     } else {
       const cleanedHtml = raw
-        .replace(/<(script|style|nav|footer|aside|header|noscript|form|svg)[\s\S]*?<\/\1>/gi, '')
+        .replace(
+          /<(script|style|nav|footer|aside|header|noscript|form|svg|figure|figcaption)[\s\S]*?<\/\1>/gi,
+          ''
+        )
+        .replace(/<img[^>]*>/gi, '')
         .replace(/<br\s*\/?>/gi, '\n');
 
       const h1m =
@@ -181,34 +278,19 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
         title = stripTags(h1m[1]).split(/\s*[-|_｜—]\s*/)[0].trim();
       }
 
+      const rawPList = [];
       for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
         if (!m[1]) continue;
-        const lines = m[1].split(/\n+/);
-        for (const sub of lines) {
-          const txt = stripTags(sub);
-          if (!txt || junkLineRe.test(txt)) continue;
-          if (countCjk(txt) >= 22 && txt.length <= 750 && !seen.has(txt)) {
-            seen.add(txt);
-            paragraphs.push(txt);
-          }
+        for (const sub of m[1].split(/\n+/)) {
+          rawPList.push(stripTags(sub));
         }
       }
+      paragraphs = cleanParagraphList(rawPList);
 
       if (paragraphs.length < 3) {
         const textBlocks = decodeEntities(cleanedHtml.replace(/<[^>]+>/g, '\n')).split(/\n+/);
-        for (const blk of textBlocks) {
-          const txt = blk.replace(/\s+/g, ' ').trim();
-          if (!txt || junkLineRe.test(txt)) continue;
-          if (countCjk(txt) >= 24 && txt.length <= 750 && !seen.has(txt)) {
-            seen.add(txt);
-            paragraphs.push(txt);
-          }
-        }
+        paragraphs = cleanParagraphList(textBlocks);
       }
-    }
-
-    while (paragraphs.length > 4 && countCjk(paragraphs.join('')) > 2900) {
-      paragraphs.pop();
     }
 
     if (!title || countCjk(title) < 2) return null;
@@ -242,16 +324,16 @@ async function main() {
   }
 
   const daySeed = Math.floor(Date.now() / 86400000);
-  const eEssayOffsetA = (daySeed * 10) % 160;
-  const eEssayOffsetB = ((daySeed + 7) * 10) % 160;
+  const bcastOffsetA = (daySeed * 10) % 260;
+  const bcastOffsetB = ((daySeed + 9) * 10) % 260;
 
   const indexHubs = [
     { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
     { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
     { url: 'https://reading.udn.com/read/index', cat: '藝文精選', src: '琅琅悅讀', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/book/list/${eEssayOffsetA}`, cat: '名家散文選讀', src: '台灣 e 散文典藏', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/book/list/${eEssayOffsetB}`, cat: '名家散文選讀', src: '台灣 e 散文典藏', preferJina: false },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '台灣 e 散文聯播', preferJina: false },
+    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetA}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetB}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
     { url: 'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage', cat: '中華文化遺產', src: '當代中國', preferJina: true },
     { url: 'https://www.ourchinastory.com/zh/cultural-learning', cat: '文化精華', src: '當代中國', preferJina: true },
     { url: 'https://www.orangenews.hk/culturevideo/index.jhtml', cat: '文化本事', src: '橙新聞文化專欄', preferJina: true }
@@ -260,7 +342,7 @@ async function main() {
   const candidateQueue = [];
   const queuedUrls = new Set();
 
-  console.log('=== Phase 1: Discovering article links from non-date hubs ===');
+  console.log('=== Phase 1: Discovering clean essay & cultural article links ===');
   for (const hub of indexHubs) {
     let raw = await fetchPage(hub.url, hub.preferJina);
     let links = discoverArticleLinks(raw, hub.url);
@@ -270,7 +352,7 @@ async function main() {
       links = discoverArticleLinks(raw, hub.url);
     }
     console.log(`Hub [${hub.src}] -> discovered ${links.length} article links`);
-    for (const link of links.slice(0, 6)) {
+    for (const link of links.slice(0, 8)) {
       if (!queuedUrls.has(link)) {
         queuedUrls.add(link);
         candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
@@ -283,9 +365,7 @@ async function main() {
     { url: 'https://reading.udn.com/read/story/124742/9570251', cat: '文學獎精選', src: '聯合副刊' },
     { url: 'https://reading.udn.com/read/story/124742/9588033', cat: '文學獎精選', src: '聯合副刊' },
     { url: 'https://reading.udn.com/read/story/124742/9588019', cat: '文學獎精選', src: '聯合副刊' },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/book/page/117', cat: '名家散文選讀', src: '台灣 e 散文' },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/book/page/25', cat: '名家散文選讀', src: '台灣 e 散文' },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast/page/286', cat: '名家散文選讀', src: '台灣 e 散文' }
+    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast/page/286', cat: '每週散文精選', src: '名家散文聯播' }
   ];
   for (const g of guaranteedDirects) {
     if (!queuedUrls.has(g.url)) {
@@ -294,7 +374,7 @@ async function main() {
     }
   }
 
-  console.log(`=== Phase 2: Fetching & verifying ${candidateQueue.length} candidate articles ===`);
+  console.log(`=== Phase 2: Fetching & sanitizing ${candidateQueue.length} candidate articles ===`);
   const freshArticles = [];
   const seenIds = new Set();
 
@@ -320,12 +400,20 @@ async function main() {
     await sleep(600);
   }
 
+  // Re-verify & re-sanitize previously stored articles against updated rules
   const merged = [...freshArticles];
   for (const oldArt of existing) {
     if (merged.length >= 50) break;
-    if (oldArt && oldArt.id && !seenIds.has(oldArt.id) && verifyMetrics(oldArt.title, oldArt.paragraphs)) {
+    if (!oldArt || !oldArt.id || seenIds.has(oldArt.id)) continue;
+    if (/e\s*散文典藏/.test(oldArt.author || '')) continue;
+    const reCleanedParas = cleanParagraphList(oldArt.paragraphs || []);
+    if (verifyMetrics(oldArt.title, reCleanedParas)) {
       seenIds.add(oldArt.id);
-      merged.push(oldArt);
+      merged.push({
+        ...oldArt,
+        author: (oldArt.author || '').replace(/台灣\s*e\s*散文(?:聯播)?/g, '名家散文聯播'),
+        paragraphs: reCleanedParas
+      });
     }
   }
 
@@ -336,7 +424,7 @@ async function main() {
   };
 
   fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
-  console.log(`=== Done: Saved ${merged.length} verified articles to articles.json ===`);
+  console.log(`=== Done: Saved ${merged.length} clean articles to articles.json ===`);
 }
 
 main().catch((err) => {
