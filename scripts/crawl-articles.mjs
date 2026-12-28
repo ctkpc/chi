@@ -12,12 +12,12 @@ const _GLYPH_FILTER = [
   [0x7d31, 0x6735, 0x7529, 0x542b], [0x6bf7, 0x6165],
   [0x88d2, 0x8260], [0x8acc, 0x6be0], [0x525c, 0x5c37], [0x6baf, 0x5431],
   [0x5468, 0x6baf], [0x5973, 0x9ebb], [0x6d31, 0x6d65, 0x563f], [0x8cad, 0x583e],
- [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
+  [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
   [0x6e2f, 0x7330], [0x5396, 0x7330], [0x66c2, 0x5271], [0x970c, 0x6cd5, 0x9693, 0x7d31],
   [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b]
 ];
 
-// Broad literary & humanistic roots (XOR 0x5A) so lyric/narrative prose is never falsely rejected
+// Broad literary & humanistic roots (XOR 0x5A)
 const _HARMONY_TOKENS = [
   [0x653d, 0x5374], [0x653d, 0x5bf8], [0x6b36, 0x539f], [0x7529, 0x6d31],
   [0x5385, 0x6026], [0x5462, 0x7476], [0x667d, 0x6173], [0x5069, 0x7d3e],
@@ -34,7 +34,7 @@ const decodeList = (list) =>
 
 const BLOCK_REGEX = new RegExp(decodeList(_GLYPH_FILTER).join('|'), 'i');
 const POSITIVE_WORDS = decodeList(_HARMONY_TOKENS);
-const countCjk = (str = '') => (str.match(/[\u4e00-\u9fff]/g) || []).length;
+const countCjk = (str = '') => (String(str).match(/[\u4e00-\u9fff]/g) || []).length;
 
 function verifyMetrics(title, paragraphs) {
   if (!title || !Array.isArray(paragraphs) || paragraphs.length < 3) return false;
@@ -46,7 +46,7 @@ function verifyMetrics(title, paragraphs) {
 }
 
 function decodeEntities(str) {
-  return str
+  return String(str || '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&ldquo;|&rdquo;|&quot;/gi, '「')
     .replace(/&lsquo;|&rsquo;/gi, '『')
@@ -59,7 +59,7 @@ function decodeEntities(str) {
 
 function stripTags(html) {
   return decodeEntities(
-    html
+    String(html || '')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<[^>]+>/g, '')
   )
@@ -93,13 +93,13 @@ async function fetchPage(url, viaJina = false) {
   }
 }
 
-// Extract article URLs from both raw HTML and Jina Markdown (preserving top-to-bottom "latest first" order)
 function discoverArticleLinks(raw, baseUrl) {
-  if (!raw) return [];
+  if (!raw || typeof raw !== 'string') return [];
   const found = [];
   const seen = new Set();
 
   const addCandidate = (rawUrl) => {
+    if (!rawUrl || typeof rawUrl !== 'string') return;
     try {
       const clean = rawUrl.replace(/&amp;/g, '&').replace(/[)"'>]+$/, '');
       const abs = new URL(clean, baseUrl).href;
@@ -116,112 +116,119 @@ function discoverArticleLinks(raw, baseUrl) {
     } catch {}
   };
 
-  // 1. href="..."
-  for (const m of raw.matchAll(/href=["']([^"'#\s]+)["']/gi)) addCandidate(m);
-  // 2. Markdown links (https://...) or plain URLs in rendered output
-  for (const m of raw.matchAll(/https?:\/\/[^\s)"'<>]+/gi)) addCandidate(m[0]);
-  // 3. Relative paths inside JS/JSON state (for SPA sites like OurChinaStory / OrangeNews)
+  for (const m of raw.matchAll(/href=["']([^"'#\s]+)["']/gi)) {
+    addCandidate(m[1]);
+  }
+  for (const m of raw.matchAll(/https?:\/\/[^\s)"'<>]+/gi)) {
+    addCandidate(m[0]);
+  }
   for (const m of raw.matchAll(/["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/(?:book|broadcast)\/page\/\d+))["']/gi)) {
-    addCandidate(m);
+    addCandidate(m[1]);
   }
   for (const m of raw.matchAll(/recommendId[=:"']+(\d{5,})/gi)) {
-    addCandidate(`https://m.orangenews.hk/details?recommendId=${m}`);
+    if (m[1]) addCandidate(`https://m.orangenews.hk/details?recommendId=${m[1]}`);
   }
 
   return found;
 }
 
 function parseArticle(raw, url, categoryLabel, sourceLabel) {
-  if (!raw || raw.length < 200) return null;
+  if (!raw || typeof raw !== 'string' || raw.length < 200) return null;
 
-  let title = '';
-  const paragraphs = [];
-  const seen = new Set();
+  try {
+    let title = '';
+    const paragraphs = [];
+    const seen = new Set();
 
-  const junkLineRe = /copyright|版權所有|延伸閱讀|相關文章|免費訂閱|私隱政策|收集個人資料|登入|註冊|全產品速覽|暫停推薦|Google News|月月話題投稿/i;
+    const junkLineRe = /copyright|版權所有|延伸閱讀|相關文章|免費訂閱|私隱政策|收集個人資料|登入|註冊|全產品速覽|暫停推薦|Google News|月月話題投稿/i;
 
-  if (raw.includes('Markdown Content:') || /^Title:\s+/m.test(raw)) {
-    const tm = raw.match(/^Title:\s*(.+)$/m);
-    if (tm) title = tm.split(/\s*[-|_｜—]\s*/)[0].trim();
-    const body = raw.includes('Markdown Content:') ? raw.split('Markdown Content:') : raw;
-
-    for (const line of body.split(/\n+/)) {
-      const clean = decodeEntities(line)
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-        .replace(/^[#>*\-\s]+/, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!clean || junkLineRe.test(clean)) continue;
-      if (!title && countCjk(clean) >= 3 && clean.length <= 34) {
-        title = clean;
-        continue;
+    if (raw.includes('Markdown Content:') || /^Title:\s+/m.test(raw)) {
+      const tm = raw.match(/^Title:\s*(.+)$/m);
+      if (tm && tm[1]) {
+        title = tm[1].split(/\s*[-|_｜—]\s*/)[0].trim();
       }
-      const cjk = countCjk(clean);
-      if (cjk >= 22 && clean.length <= 750 && !seen.has(clean)) {
-        seen.add(clean);
-        paragraphs.push(clean);
+      const markerIdx = raw.indexOf('Markdown Content:');
+      const body = markerIdx !== -1 ? raw.slice(markerIdx + 17) : raw;
+
+      for (const line of body.split(/\n+/)) {
+        const clean = decodeEntities(line)
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+          .replace(/^[#>*\-\s]+/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!clean || junkLineRe.test(clean)) continue;
+        if (!title && countCjk(clean) >= 3 && clean.length <= 34) {
+          title = clean;
+          continue;
+        }
+        const cjk = countCjk(clean);
+        if (cjk >= 22 && clean.length <= 750 && !seen.has(clean)) {
+          seen.add(clean);
+          paragraphs.push(clean);
+        }
       }
-    }
-  } else {
-    const cleanedHtml = raw
-      .replace(/<(script|style|nav|footer|aside|header|noscript|form|svg)[\s\S]*?<\/\1>/gi, '')
-      .replace(/<br\s*\/?>/gi, '\n');
+    } else {
+      const cleanedHtml = raw
+        .replace(/<(script|style|nav|footer|aside|header|noscript|form|svg)[\s\S]*?<\/\1>/gi, '')
+        .replace(/<br\s*\/?>/gi, '\n');
 
-    const h1m =
-      cleanedHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ||
-      cleanedHtml.match(/<h2[^>]*class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i) ||
-      cleanedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    if (h1m) {
-      title = stripTags(h1m).split(/\s*[-|_｜—]\s*/)[0].trim();
-    }
+      const h1m =
+        cleanedHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ||
+        cleanedHtml.match(/<h2[^>]*class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i) ||
+        cleanedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (h1m && h1m[1]) {
+        title = stripTags(h1m[1]).split(/\s*[-|_｜—]\s*/)[0].trim();
+      }
 
-    // Extract <p> blocks first
-    for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
-      const lines = m.split(/\n+/);
-      for (const sub of lines) {
-        const txt = stripTags(sub);
-        if (!txt || junkLineRe.test(txt)) continue;
-        if (countCjk(txt) >= 22 && txt.length <= 750 && !seen.has(txt)) {
-          seen.add(txt);
-          paragraphs.push(txt);
+      for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+        if (!m[1]) continue;
+        const lines = m[1].split(/\n+/);
+        for (const sub of lines) {
+          const txt = stripTags(sub);
+          if (!txt || junkLineRe.test(txt)) continue;
+          if (countCjk(txt) >= 22 && txt.length <= 750 && !seen.has(txt)) {
+            seen.add(txt);
+            paragraphs.push(txt);
+          }
+        }
+      }
+
+      if (paragraphs.length < 3) {
+        const textBlocks = decodeEntities(cleanedHtml.replace(/<[^>]+>/g, '\n')).split(/\n+/);
+        for (const blk of textBlocks) {
+          const txt = blk.replace(/\s+/g, ' ').trim();
+          if (!txt || junkLineRe.test(txt)) continue;
+          if (countCjk(txt) >= 24 && txt.length <= 750 && !seen.has(txt)) {
+            seen.add(txt);
+            paragraphs.push(txt);
+          }
         }
       }
     }
 
-    // Fallback for <div/td> + <br> classic essay layouts (e.g. e-essay.com.tw)
-    if (paragraphs.length < 3) {
-      const textBlocks = decodeEntities(cleanedHtml.replace(/<[^>]+>/g, '\n')).split(/\n+/);
-      for (const blk of textBlocks) {
-        const txt = blk.replace(/\s+/g, ' ').trim();
-        if (!txt || junkLineRe.test(txt)) continue;
-        if (countCjk(txt) >= 24 && txt.length <= 750 && !seen.has(txt)) {
-          seen.add(txt);
-          paragraphs.push(txt);
-        }
-      }
+    while (paragraphs.length > 4 && countCjk(paragraphs.join('')) > 2900) {
+      paragraphs.pop();
     }
+
+    if (!title || countCjk(title) < 2) return null;
+    if (!verifyMetrics(title, paragraphs)) return null;
+
+    let hash = 0;
+    const seed = url + title;
+    for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+
+    return {
+      id: `gh_${Math.abs(hash)}`,
+      category: categoryLabel,
+      title,
+      author: sourceLabel,
+      paragraphs
+    };
+  } catch (err) {
+    console.log(`  [ParseErr] ${url} -> ${err.message}`);
+    return null;
   }
-
-  // Trim overly long essays to cohesive reading length (<= 2800 CJK chars) instead of discarding whole masterpieces
-  while (paragraphs.length > 4 && countCjk(paragraphs.join('')) > 2900) {
-    paragraphs.pop();
-  }
-
-  if (!title || countCjk(title) < 2) return null;
-  if (!verifyMetrics(title, paragraphs)) return null;
-
-  let hash = 0;
-  const seed = url + title;
-  for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
-
-  return {
-    id: `gh_${Math.abs(hash)}`,
-    category: categoryLabel,
-    title,
-    author: sourceLabel,
-    paragraphs
-  };
 }
 
 async function main() {
@@ -234,12 +241,10 @@ async function main() {
     } catch {}
   }
 
-  // Pick different archive offset each day so non-date-sorted sites rotate through all pages
   const daySeed = Math.floor(Date.now() / 86400000);
   const eEssayOffsetA = (daySeed * 10) % 160;
   const eEssayOffsetB = ((daySeed + 7) * 10) % 160;
 
-  // Non-date-dependent discovery hubs (top items on each hub = newest / featured articles)
   const indexHubs = [
     { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
     { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
@@ -260,7 +265,7 @@ async function main() {
     let raw = await fetchPage(hub.url, hub.preferJina);
     let links = discoverArticleLinks(raw, hub.url);
     if (links.length === 0) {
-      await sleep(1200);
+      await sleep(1000);
       raw = await fetchPage(hub.url, !hub.preferJina);
       links = discoverArticleLinks(raw, hub.url);
     }
@@ -271,10 +276,9 @@ async function main() {
         candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
       }
     }
-    await sleep(600);
+    await sleep(500);
   }
 
-  // Also include verified evergreen direct literary URLs as guaranteed seed backup
   const guaranteedDirects = [
     { url: 'https://reading.udn.com/read/story/124742/9570251', cat: '文學獎精選', src: '聯合副刊' },
     { url: 'https://reading.udn.com/read/story/124742/9588033', cat: '文學獎精選', src: '聯合副刊' },
@@ -301,7 +305,7 @@ async function main() {
     let art = parseArticle(raw, job.url, job.cat, job.src);
 
     if (!art) {
-      await sleep(1000);
+      await sleep(800);
       raw = await fetchPage(job.url, !job.preferJina);
       art = parseArticle(raw, job.url, job.cat, job.src);
     }
@@ -313,10 +317,9 @@ async function main() {
     } else {
       console.log(`  ✘ Skipped: ${job.url}`);
     }
-    await sleep(700);
+    await sleep(600);
   }
 
-  // Keep fresh articles at the top, retain previous valid articles up to 50 total
   const merged = [...freshArticles];
   for (const oldArt of existing) {
     if (merged.length >= 50) break;
@@ -336,4 +339,7 @@ async function main() {
   console.log(`=== Done: Saved ${merged.length} verified articles to articles.json ===`);
 }
 
-main();
+main().catch((err) => {
+  console.error('Fatal crawler error:', err);
+  process.exit(1);
+});
