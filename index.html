@@ -902,7 +902,10 @@
           <div id="rewardPanel" class="reward-panel">
             <h3 id="rewardHeading">🎉 恭喜完成本篇精讀修煉！</h3>
             <p id="rewardDetail"></p>
-            <button id="readMoreBtn" type="button" class="btn btn-primary">📖 我想再看一篇</button>
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+              <button id="claimPointsBtn" type="button" class="btn btn-primary" style="display: none;">🎁 領取寵物積分</button>
+              <button id="readMoreBtn" type="button" class="btn btn-secondary">📖 我想再看一篇</button>
+            </div>
           </div>
         </section>
       </div>
@@ -1448,6 +1451,7 @@
         rewardPanel: document.getElementById('rewardPanel'),
         rewardHeading: document.getElementById('rewardHeading'),
         rewardDetail: document.getElementById('rewardDetail'),
+        claimPointsBtn: document.getElementById('claimPointsBtn'),
         readMoreBtn: document.getElementById('readMoreBtn'),
         quoteCountBadge: document.getElementById('quoteCountBadge'),
         quoteActionBar: document.getElementById('quoteActionBar'),
@@ -2674,6 +2678,33 @@
         requestAnimationFrame(draw);
       }
 
+      var _unclaimedPoints = 0;
+      var _unclaimedReason = '';
+
+      function _dispatchUnclaimedPointsIfNeeded() {
+        if (_unclaimedPoints <= 0) return;
+        var pts = _unclaimedPoints;
+        var rsn = _unclaimedReason;
+        _unclaimedPoints = 0;
+        _unclaimedReason = '';
+
+        el.claimPointsBtn.disabled = true;
+        el.claimPointsBtn.textContent = '✅ 已傳送 +' + pts + ' 積分至平台';
+
+        if (window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage({
+              type: 'CLASS_PLATFORM_ADD_POINTS',
+              payload: {
+                category: 'academic',
+                points: pts,
+                reason: rsn
+              }
+            }, '*');
+          } catch (e) {}
+        }
+      }
+
       function _completeCurrentReading() {
         if (_isArticleCompleted || !_currentArticle) return;
         _isArticleCompleted = true;
@@ -2717,26 +2748,21 @@
         _refreshHeaderUI();
         _launchConfetti();
 
-        if (earnedPoints > 0 && window.parent) {
-          try {
-            window.parent.postMessage({
-              type: 'CLASS_PLATFORM_ADD_POINTS',
-              payload: {
-                category: 'academic',
-                points: earnedPoints,
-                reason: rewardReason
-              }
-            }, '*');
-          } catch (e) {}
-        }
-
         el.rewardPanel.classList.add('visible');
         if (earnedPoints > 0) {
-          el.rewardHeading.textContent = '🎉 修煉完成！獲得 +' + earnedPoints + ' 點寵物積分！';
+          _unclaimedPoints = earnedPoints;
+          _unclaimedReason = rewardReason;
+          el.claimPointsBtn.style.display = 'inline-flex';
+          el.claimPointsBtn.disabled = false;
+          el.claimPointsBtn.textContent = '🎁 領取 +' + earnedPoints + ' 寵物積分';
+          el.rewardHeading.textContent = '🎉 修煉完成！可領取 +' + earnedPoints + ' 點寵物積分！';
           el.rewardDetail.textContent =
-            '獎勵項目：「' + rewardReason + '」已傳送至寵物育成平台！本篇共累積 ' +
-            wordCount + ' 字閱讀量（今日累計獎勵 ' + _state.todayEarnedPoints + ' / 40 分）。';
+            '本篇共累積 ' + wordCount + ' 字閱讀量（今日累計獎勵 ' + _state.todayEarnedPoints +
+            ' / 40 分）。請點擊下方「🎁 領取 +' + earnedPoints + ' 寵物積分」將分數傳送至寵物育成平台！';
         } else {
+          _unclaimedPoints = 0;
+          _unclaimedReason = '';
+          el.claimPointsBtn.style.display = 'none';
           el.rewardHeading.textContent = '🏅 自主精讀達成！榮譽字數 +' + wordCount + ' 字';
           el.rewardDetail.textContent =
             '今日寵物加分已達上限（40分），繼續閱讀可累積榮譽字數與解鎖稱號！';
@@ -3055,7 +3081,12 @@
         _loadNewSession(false);
       });
 
+      el.claimPointsBtn.addEventListener('click', function () {
+        _dispatchUnclaimedPointsIfNeeded();
+      });
+
       el.readMoreBtn.addEventListener('click', function () {
+        _dispatchUnclaimedPointsIfNeeded();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         _loadNewSession(false);
       });
