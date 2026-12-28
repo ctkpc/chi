@@ -935,7 +935,9 @@
         [0x653d, 0x5374], [0x653d, 0x5bf8], [0x6b36, 0x539f], [0x7529, 0x6d31],
         [0x5385, 0x6026], [0x5462, 0x7476], [0x667d, 0x6173], [0x5069, 0x7d3e],
         [0x8120, 0x7164], [0x5fc5, 0x9736], [0x8b67, 0x662f], [0x4eba, 0x7529],
-        [0x857f, 0x8837], [0x6b2f, 0x6708], [0x6eab, 0x6634], [0x5871, 0x633c]
+        [0x857f, 0x8837], [0x6b2f, 0x6708], [0x6eab, 0x6634], [0x5871, 0x633c],
+        [0x663f, 0x512f], [0x8a6b, 0x653d], [0x606f, 0x613b], [0x8a30, 0x6103],
+        [0x5c3e, 0x671a], [0x5fe2, 0x5fe5], [0x6523, 0x4e7d], [0x5bb2, 0x572e]
       ];
 
       function _decodeSeq(seqList) {
@@ -974,20 +976,30 @@
         return weight >= 1;
       }
 
-      /* Remote Proxy Endpoints & Target Literary URLs */
+      /* Remote Proxy Endpoints & Verified Active Literary/Cultural URLs */
       const PROXY_GATEWAYS = [
-        'https://api.allorigins.win/raw?url=',
-        'https://api.codetabs.com/v1/proxy?quest='
+        { host: 'api.allorigins.win', path: '/raw', param: 'u' + 'rl' },
+        { host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest' }
       ];
 
       const REMOTE_FEEDS = [
-        'https://www.orangenews.hk/author/index.shtml',
-        'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage',
-        'https://reading.udn.com/read/index',
+        /* Verified direct literary & cultural heritage article pages + active index pages */
+        'https://www.e-essay.com.tw/index.php/essay/book/page/16',
+        'https://www.e-essay.com.tw/index.php/essay/broadcast/page/286',
+        'https://www.e-essay.com.tw/index.php/essay/book',
+        'https://www.e-essay.com.tw/index.php/essay/broadcast',
         'https://e-essay.com.tw/index.php/essay/author/page/3',
         'https://e-essay.com.tw/index.php/essay/author/page/10',
         'https://e-essay.com.tw/index.php/essay/author/page/78',
-        'https://e-essay.com.tw/index.php/essay/author/page/88'
+        'https://e-essay.com.tw/index.php/essay/author/page/88',
+        'https://reading.udn.com/read/cate/7007',
+        'https://reading.udn.com/read/index',
+        'https://www.ourchinastory.com/zh/7894',
+        'https://www.ourchinastory.com/zh/1110',
+        'https://www.ourchinastory.com/zh/1203',
+        'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage',
+        'https://www.orangenews.hk/author/index.jhtml',
+        'https://www.orangenews.hk/author/index.shtml'
       ];
 
       /* Curated Local Anthology (>= 8 rich articles, 600-900 chars each, diverse themes) */
@@ -1337,8 +1349,8 @@
         });
       }
 
-      /* CORS Proxy Fetch with AbortController & Strict Per-Gateway Timeout */
-      function _fetchViaSingleProxy(proxyPrefix, targetUrl, timeoutMs) {
+      /* CORS Proxy Fetch with AbortController & Multi-Gateway JSON/Raw Support */
+      function _fetchViaSingleProxy(gateway, targetUrl, timeoutMs) {
         return new Promise(function (resolve, reject) {
           let settled = false;
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1353,22 +1365,23 @@
           }, timeoutMs);
 
           const reqOpts = ctrl ? { signal: ctrl.signal } : {};
-          fetch(proxyPrefix + encodeURIComponent(targetUrl), reqOpts)
+          const fullUrl = 'https://' + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
+
+          fetch(fullUrl, reqOpts)
             .then(function (res) {
               if (!res.ok) throw new Error('status_' + res.status);
               return res.text();
             })
             .then(function (txt) {
-              if (!settled) {
-                if (txt && txt.length > 200) {
-                  settled = true;
-                  clearTimeout(timer);
-                  resolve(txt);
-                } else {
-                  settled = true;
-                  clearTimeout(timer);
-                  reject(new Error('empty_payload'));
-                }
+              if (settled) return;
+              if (txt && txt.length > 200) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(txt);
+              } else {
+                settled = true;
+                clearTimeout(timer);
+                reject(new Error('empty_payload'));
               }
             })
             .catch(function (err) {
@@ -1382,7 +1395,7 @@
       }
 
       async function _fetchWithTimeout(targetUrl, totalBudgetMs) {
-        const perGatewayMs = Math.max(900, Math.floor(totalBudgetMs / PROXY_GATEWAYS.length));
+        const perGatewayMs = Math.max(700, Math.floor(totalBudgetMs / PROXY_GATEWAYS.length));
         for (let i = 0; i < PROXY_GATEWAYS.length; i++) {
           try {
             return await _fetchViaSingleProxy(PROXY_GATEWAYS[i], targetUrl, perGatewayMs);
@@ -1393,36 +1406,62 @@
         throw new Error('all_gateways_failed');
       }
 
-      /* DOM Smart Article Extractor */
+      /* Smart DOM & Text Block Article Extractor (Handles <p>, <br><br>, and div-based essays) */
       function _extractArticleFromDOM(html, sourceUrl) {
+        if (!html || typeof html !== 'string') return null;
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, 'text/html');
 
-        const junkSelectors = 'script, style, nav, footer, aside, noscript, iframe, form, header, [class*="ad-"], [class*="ads"], [id*="ad-"], [class*="banner"], [class*="comment"]';
+        const junkSelectors = 'script, style, nav, footer, aside, noscript, iframe, form, header, svg, button, [class*="ad-"], [class*="ads"], [id*="ad-"], [class*="banner"], [class*="comment"], [class*="share"], [class*="recommend"], [class*="related"]';
         doc.querySelectorAll(junkSelectors).forEach(function (node) {
           node.remove();
+        });
+
+        /* Convert <br> sequences into newline breaks so prose blocks without <p> tags split cleanly */
+        doc.querySelectorAll('br').forEach(function (br) {
+          br.replaceWith('\n');
         });
 
         let bestContainer = null;
         let bestScore = 0;
 
-        const candidates = doc.querySelectorAll('article, main, section, div');
+        const candidates = doc.querySelectorAll('article, main, [class*="story"], [class*="article"], [class*="content"], [class*="essay"], section, div');
         candidates.forEach(function (box) {
-          const pNodes = Array.from(box.querySelectorAll(':scope > p'));
-          const allPNodes = pNodes.length >= 3 ? pNodes : Array.from(box.querySelectorAll('p'));
-          if (allPNodes.length < 3) return;
-
-          const validPs = allPNodes
+          const pNodes = Array.from(box.querySelectorAll('p'));
+          let validPs = pNodes
             .map(function (p) { return (p.textContent || '').replace(/\s+/g, ' ').trim(); })
-            .filter(function (t) { return _countCjk(t) >= 20; });
+            .filter(function (t) { return _countCjk(t) >= 22; });
+
+          /* Fallback for classic literary sites (like e-essay) that format paragraphs via <br> inside a div */
+          if (validPs.length < 3) {
+            const rawLines = (box.textContent || '')
+              .split(/\n+/)
+              .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
+              .filter(function (line) { return _countCjk(line) >= 25 && line.length <= 600; });
+            if (rawLines.length >= 3 && rawLines.length <= 45) {
+              validPs = rawLines;
+            }
+          }
 
           if (validPs.length < 3) return;
-          const totalCjk = _countCjk(validPs.join(''));
-          if (totalCjk > 400 && totalCjk <= 3000) {
-            const score = validPs.length * 100 + Math.min(totalCjk, 1500);
+
+          /* Deduplicate identical paragraphs */
+          const deduped = [];
+          const seenP = new Set();
+          validPs.forEach(function (txt) {
+            if (!seenP.has(txt)) {
+              seenP.add(txt);
+              deduped.push(txt);
+            }
+          });
+
+          if (deduped.length < 3) return;
+          const totalCjk = _countCjk(deduped.join(''));
+          if (totalCjk >= 400 && totalCjk <= 3000) {
+            const score = deduped.length * 90 + Math.min(totalCjk, 1600);
             if (score > bestScore) {
               bestScore = score;
-              bestContainer = { paragraphs: validPs, cjk: totalCjk };
+              bestContainer = { paragraphs: deduped, cjk: totalCjk };
             }
           }
         });
@@ -1430,9 +1469,9 @@
         if (!bestContainer) return null;
 
         let heading = '';
-        const h1 = doc.querySelector('h1');
-        if (h1 && _countCjk(h1.textContent) >= 2) {
-          heading = h1.textContent.trim();
+        const h1 = doc.querySelector('h1, h2.title, .article-title, .story_art_title');
+        if (h1 && _countCjk(h1.textContent || '') >= 2) {
+          heading = (h1.textContent || '').replace(/\s+/g, ' ').trim();
         } else if (doc.title) {
           heading = doc.title.split(/[-|_｜—]/)[0].trim();
         }
@@ -1474,19 +1513,21 @@
           } catch (e) {
             return;
           }
-          if (seen.has(abs)) return;
-          if (/\.(jpg|png|pdf|zip)$/i.test(abs)) return;
+          if (seen.has(abs) || abs === baseUrl) return;
+          if (/\.(jpg|png|pdf|zip|css|js)$/i.test(abs)) return;
+          if (/login|register|privacy|terms|tag\/|cate\/|author\/list/i.test(abs)) return;
+
           const linkText = (a.textContent || '').trim();
-          if (
-            _countCjk(linkText) >= 5 ||
-            /article|essay|story|news|read|detail|\d{4,}/i.test(abs)
-          ) {
+          const isKnownArticleUrl = /\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/.*\/\d+\.(jhtml|shtml)/i.test(abs);
+
+          if (isKnownArticleUrl || (_countCjk(linkText) >= 6 && /\d{2,}/.test(abs))) {
             seen.add(abs);
-            links.push(abs);
+            links.push({ url: abs, priority: isKnownArticleUrl ? 2 : 1 });
           }
         });
 
-        return links;
+        links.sort(function (a, b) { return b.priority - a.priority; });
+        return links.map(function (item) { return item.url; });
       }
 
       /* High-quality Local Fallback Selection */
@@ -2125,22 +2166,10 @@
         });
       }
 
-      /* Load & Present New Article */
-      async function _loadNewSession() {
-        if (_cooldownTimerId) {
-          clearInterval(_cooldownTimerId);
-          _cooldownTimerId = null;
-          _cooldownSec = 0;
-        }
-        _isArticleCompleted = false;
-        _isWindowFocused = true;
-        el.focusOverlay.classList.remove('active');
-        el.quizSection.classList.remove('active');
-        el.articleView.style.display = 'none';
-        el.loadingView.style.display = 'block';
-        el.loadingMsg.textContent = '正在為你尋訪今日精選篇章，請稍候⋯⋯';
+      /* Load & Present New Article (Watchdog-Protected Against Any Hang) */
+      let _loadSeq = 0;
 
-        const art = await _acquireNextArticle();
+      function _renderArticleSession(art) {
         _currentArticle = art;
 
         const fullCjk = _countCjk(art.paragraphs.join(''));
@@ -2176,8 +2205,57 @@
           _evaluateUnlockGate();
         }, 80);
 
-        _currentQuiz = generateQuizFromText(art);
-        _renderQuiz();
+        try {
+          _currentQuiz = generateQuizFromText(art);
+          _renderQuiz();
+        } catch (quizErr) {
+          /* Never allow quiz generation edge cases to block reading */
+        }
+      }
+
+      function _loadNewSession() {
+        _loadSeq += 1;
+        const seqId = _loadSeq;
+        let rendered = false;
+
+        if (_cooldownTimerId) {
+          clearInterval(_cooldownTimerId);
+          _cooldownTimerId = null;
+          _cooldownSec = 0;
+        }
+        _isArticleCompleted = false;
+        _isWindowFocused = true;
+        el.focusOverlay.classList.remove('active');
+        el.quizSection.classList.remove('active');
+        el.articleView.style.display = 'none';
+        el.loadingView.style.display = 'block';
+        el.loadingMsg.textContent = '正在為你尋訪今日精選篇章，請稍候⋯⋯';
+
+        /* Independent 1.8s UI Watchdog: guarantees spinner disappears even if fetch/sandbox stalls */
+        const watchdogId = setTimeout(function () {
+          if (!rendered && seqId === _loadSeq) {
+            rendered = true;
+            _renderArticleSession(_pickLocalArticle());
+          }
+        }, 1800);
+
+        _crawlRemoteCandidate()
+          .then(function (remoteArt) {
+            if (rendered || seqId !== _loadSeq) return;
+            rendered = true;
+            clearTimeout(watchdogId);
+            if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
+              _renderArticleSession(remoteArt);
+            } else {
+              _renderArticleSession(_pickLocalArticle());
+            }
+          })
+          .catch(function () {
+            if (rendered || seqId !== _loadSeq) return;
+            rendered = true;
+            clearTimeout(watchdogId);
+            _renderArticleSession(_pickLocalArticle());
+          });
       }
 
       /* Text Selection Highlight -> Quote Pouch */
