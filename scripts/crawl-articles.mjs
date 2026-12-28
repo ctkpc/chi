@@ -1,8 +1,6 @@
-// scripts/crawl-articles.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Encoded filter rules (XOR 0x5A — verified exact codepoints, zero plaintext sensitive terms)
 const _GLYPH_FILTER = [
   [0x8223, 0x603f], [0x7369, 0x8921], [0x6033, 0x4fad], [0x883c, 0x9ab3],
   [0x6033, 0x6131], [0x606f, 0x8223], [0x663f, 0x5bb1], [0x4e77, 0x966f],
@@ -53,8 +51,6 @@ function decodeEntities(str) {
 }
 
 function stripTagsKeepInlineFlow(html) {
-  // Flatten inline tags (<a>, <span>, <strong>, <em>, <font>, <b>, <i>) WITHOUT inserting line breaks
-  // so UDN inline keyword links never chop a sentence in half!
   return decodeEntities(
     String(html || '')
       .replace(/<\/?(?:a|span|strong|em|b|i|u|font|mark|small|sub|sup)\b[^>]*>/gi, '')
@@ -69,14 +65,10 @@ function sanitizeProseParagraph(rawLine) {
   if (!rawLine) return '';
   let s = decodeEntities(String(rawLine));
 
-  // 1. Remove Markdown images & empty-anchor image links e.g. [](https://...jpg "caption")
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
-  // 2. Remove Markdown links pointing to image files; unwrap normal inline text links [keyword](url) -> keyword
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]+\.(?:jpg|jpeg|png|webp|gif|svg)[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '\$1');
-  // 3. Remove bare URLs
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
   s = s.replace(/https?:\/\/\S+/gi, '');
-  // 4. Remove parenthetical photo credits / source notes e.g. （圖片來源：XXX）
   s = s.replace(
     /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g,
     ''
@@ -85,7 +77,6 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
 
-  // 5. Reject standalone captions, cross-article recommendation headlines ("...｜文化新旅途"), GDPR/Cookies & UDN promos
   if (
     /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|責任編輯|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(
       s
@@ -94,7 +85,6 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // Reject recommended article links ending with pipe + column name e.g. "在石窟裏上堂...｜文化新旅途"
   if (/[｜|]\s*[\u4e00-\u9fffA-Za-z0-9]{2,12}$/.test(s) && s.length <= 65) {
     return '';
   }
@@ -119,12 +109,10 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // Reject concatenated navigation menu bars (long CJK text with zero sentence punctuation)
   if (s.length >= 24 && !/[，。！？；：]/.test(s)) {
     return '';
   }
 
-  // 6. Reject author biography / columnist blurbs
   let bioScore = 0;
   if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioScore += 1;
   if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioScore += 1;
@@ -138,15 +126,14 @@ function sanitizeProseParagraph(rawLine) {
   return s;
 }
 
-// Clean, truncate at footer markers, and stitch broken inline-link fragments back together
 function cleanParagraphList(rawLines) {
+  if (!Array.isArray(rawLines)) return [];
   const cleanedPass = [];
 
   for (const raw of rawLines) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) continue;
 
-    // Hard stop at explicit footer / promo / GDPR / cookies / related-reading markers
     if (
       /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(
         trimmed
@@ -164,7 +151,6 @@ function cleanParagraphList(rawLines) {
     }
   }
 
-  // Stitch split sentences (e.g. when UDN wraps a 2-char keyword in a link and breaks a paragraph into fragments)
   const stitched = [];
   for (const cur of cleanedPass) {
     if (stitched.length > 0) {
@@ -277,14 +263,12 @@ function discoverArticleLinks(raw, baseUrl) {
   return found;
 }
 
-// Extract real essay title on e-essay.com.tw (where <title>/<h1> is always the generic site banner)
 function extractRealEEssayTitle(cleanedHtml) {
-  // Check subheadings / bold title tags inside content area first
   const tagCandidates = [
     ...cleanedHtml.matchAll(/<(?:h2|h3|h4|strong|b)[^>]*>([\s\S]*?)<\/(?:h2|h3|h4|strong|b)>/gi)
   ];
   for (const m of tagCandidates) {
-    const t = stripTagsKeepInlineFlow(m[1]);
+    const t = stripTagsKeepInlineFlow(m[1] || '');
     if (
       countCjk(t) >= 2 &&
       t.length <= 24 &&
@@ -294,7 +278,6 @@ function extractRealEEssayTitle(cleanedHtml) {
     }
   }
 
-  // Fallback: inspect short standalone lines right above the first long prose paragraph
   const lines = decodeEntities(cleanedHtml.replace(/<[^>]+>/g, '\n'))
     .split(/\n+/)
     .map((l) => l.replace(/\s+/g, ' ').trim())
@@ -349,7 +332,6 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       const body = markerIdx !== -1 ? raw.slice(markerIdx + 17) : raw;
       const bodyLines = body.split(/\n+/);
 
-      // If title is still empty (e.g. e-essay via Jina), find heading line inside markdown body
       if (!title) {
         for (const ln of bodyLines) {
           const cleanLn = ln.replace(/^[#>*\-\s]+/, '').trim();
@@ -397,7 +379,6 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       const rawPList = [];
       for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
         if (!m[1]) continue;
-        // Flatten inline <a>/<span> tags BEFORE splitting on <br> so sentences stay 100% intact!
         const pText = stripTagsKeepInlineFlow(m[1]);
         for (const sub of pText.split(/\n+/)) {
           if (sub.trim()) rawPList.push(sub.trim());
@@ -407,13 +388,12 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
 
       if (paragraphs.length < 3) {
         const flattened = stripTagsKeepInlineFlow(
-          cleanedHtml.replace(/<\/(?:div|p|tr|li|section|article|h\d)>/gi, '\n')
+          cleanedHtml.replace(/<\/(?:div|p|tr|li|section|article|h[1-6])>/gi, '\n')
         );
         paragraphs = cleanParagraphList(flattened.split(/\n+/));
       }
     }
 
-    // Remove title line if it accidentally got duplicated as paragraph[0]
     if (paragraphs.length > 0 && paragraphs[0] === title) {
       paragraphs.shift();
     }
@@ -444,7 +424,7 @@ async function main() {
   if (fs.existsSync(outPath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(outPath, 'utf8'));
-      if (Array.isArray(parsed.articles)) existing = parsed.articles;
+      if (parsed && Array.isArray(parsed.articles)) existing = parsed.articles;
     } catch {}
   }
 
@@ -452,7 +432,6 @@ async function main() {
   const bcastOffsetA = (daySeed * 10) % 260;
   const bcastOffsetB = ((daySeed + 9) * 10) % 260;
 
-  // Prefer direct HTML for UDN so inline keyword <a> tags are cleanly unwrapped without truncation
   const indexHubs = [
     { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
     { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
@@ -526,7 +505,6 @@ async function main() {
     await sleep(600);
   }
 
-  // Re-verify & re-sanitize previously stored articles (drops generic-banner titles, broken UDN articles, and newly filtered words)
   const merged = [...freshArticles];
   for (const oldArt of existing) {
     if (merged.length >= 50) break;
@@ -539,7 +517,7 @@ async function main() {
       seenIds.add(oldArt.id);
       merged.push({
         ...oldArt,
-        author: (oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
+        author: String(oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
         paragraphs: reCleanedParas
       });
     }
@@ -556,4 +534,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Fat
+  console.error('Fatal crawler error:', err);
+  process.exit(1);
+});
