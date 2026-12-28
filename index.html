@@ -1594,24 +1594,48 @@
         });
       }
 
-      /* Deep Text Sanitizer: strips image links, photo credits, nav menus, cookies/GDPR notices, and author bios */
+      /* Deep Text Sanitizer: strips image links, broken markdown brackets, OurChinaStory headers, e-essay source tails, cookies/GDPR notices, and bios */
       function _sanitizeProseParagraph(rawStr) {
         if (!rawStr) return '';
         var s = String(rawStr);
-        /* 1. Strip Markdown images & empty-anchor image links like ![](url "caption") or [](url "caption") */
+
+        /* 1. Strip Markdown images (even if caption inside contains parentheses like "(詳見...)") & empty-anchor links */
+        s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
         s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
         /* 2. Strip normal Markdown links [text](url) -> keep anchor text unless url is an image */
-        s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]+\.(?:jpg|jpeg|png|webp|gif|svg)[^)]*\)/gi, '');
+        s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
         s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
         /* 3. Strip any bare URLs */
         s = s.replace(/https?:\/\/\S+/gi, '');
-        /* 4. Strip parenthetical photo credits / source notes e.g. （圖片來源：XXX）、(圖／XXX)、【圖：XXX】 */
+        /* 4. Strip leftover broken Markdown image caption fragments e.g. `](以Molly為靈感...)` or leading `](` */
+        if (/^\s*!?\s*\]\s*\(/.test(s)) {
+          return '';
+        }
+        s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
+
+        /* 5. Strip OurChinaStory top font-size widget & publish metadata prefix e.g. `A-A+刊登日期：2026-03-25編輯：埃菲導讀` */
+        s = s.replace(/^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/, '');
+        s = s.replace(/^A-\s*A\+\s*/, '');
+        s = s.replace(/^導讀\s*[：:]\s*/, '');
+
+        /* 6. Strip e-essay / prose trailing source attribution & "▶認識作者" widget e.g. `—— 選自鍾怡雯《我和我豢養的宇宙》▶認識作者，` */
+        s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
+        s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
+        s = s.replace(/[，,、\s]*認識作者[，,、\s]*$/g, '');
+
+        /* 7. Strip parenthetical photo credits / source notes e.g. （圖片來源：XXX）、(圖／XXX)、【圖：XXX】 */
         s = s.replace(/[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g, '');
         s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
         if (!s) return '';
 
-        /* 5. Reject standalone image captions, OurChinaStory cross-links ("...｜文化新旅途"), privacy/cookie notices & UDN promos */
-        if (/^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|責任編輯|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(s)) {
+        /* 8. Reject standalone metadata lines, OurChinaStory cross-links ("...｜文化新旅途"), privacy/cookie notices & UDN promos */
+        if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
+          return '';
+        }
+        if (/^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(s)) {
+          return '';
+        }
+        if (/^(?:選自|摘自|節錄自|出自).*《.*》/.test(s) && s.length <= 60) {
           return '';
         }
         /* Reject recommended article headlines containing pipe separator e.g. "在石窟裏上堂...｜文化新旅途" */
@@ -1632,7 +1656,7 @@
           return '';
         }
 
-        /* 6. Reject author biography / columnist blurbs */
+        /* 9. Reject author biography / columnist blurbs */
         var bioHits = 0;
         if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioHits += 1;
         if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioHits += 1;
@@ -1651,9 +1675,10 @@
         for (var i = 0; i < rawParas.length; i++) {
           var rawLine = String(rawParas[i] || '').trim();
           if (!rawLine) continue;
-          /* Hard stop at explicit footer / privacy / promo / related-reading blocks */
+          /* Hard stop at explicit footer / privacy / promo / related-reading /認識作者 blocks */
           if (
-            /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(rawLine) ||
+            /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(rawLine) ||
+            /^[▶►▸]\s*認識作者/.test(rawLine) ||
             /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待|閣下提供個人資料|資料保障主任|本網站使用\s*Cookies/i.test(rawLine)
           ) {
             break;
@@ -1664,16 +1689,18 @@
           }
         }
 
-        /* Stitch broken UDN inline-link fragments:
-           - if a fragment starts with leading punctuation (，。！？；：、）】」』) -> append to previous paragraph
-           - if previous paragraph did NOT end with terminal punctuation (。！？…」』）) -> join seamlessly */
+        /* Stitch broken UDN inline-link fragments AND separate glued OurChinaStory subheadings */
         var stitched = [];
         for (var j = 0; j < cleanedList.length; j++) {
           var cur = cleanedList[j];
+          /* Fix OurChinaStory glued subheadings like "雲南旅居理由多 文化體驗價更高目前，雲南旅居..." -> strip short unpunctuated prefix before "目前，/此外，/同時，/然而，/近年，" */
+          cur = cur.replace(/^[\u4e00-\u9fff]{4,10}\s+[\u4e00-\u9fff]{4,10}(?=(?:目前|此外|同時|然而|如今|近年|過去|隨着|隨著|據悉|據統計|事實上|換言之|總括而言)[，、])/, '');
+
           if (stitched.length > 0) {
             var prev = stitched[stitched.length - 1];
             var startsWithPunct = /^[，。！？；：、）】」』—…]/.test(cur);
-            var prevIncomplete = !/[。！？…」』）!:?]$/.test(prev) && prev.length < 320;
+            /* Only treat prev as incomplete if it looks like mid-sentence prose (has commas/clauses, > 18 chars) rather than a short subheading */
+            var prevIncomplete = !/[。！？…」』）!:?]$/.test(prev) && prev.length >= 20 && prev.length < 320 && /[，、；：]/.test(prev);
             if (startsWithPunct || prevIncomplete) {
               stitched[stitched.length - 1] = prev + cur;
               continue;
