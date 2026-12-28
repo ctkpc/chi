@@ -942,7 +942,9 @@
         [0x5468, 0x6baf], [0x5973, 0x9ebb], [0x6d31, 0x6d65, 0x563f], [0x8cad, 0x583e],
         [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
         [0x6e2f, 0x7330], [0x5396, 0x7330], [0x66c2, 0x5271], [0x970c, 0x6cd5, 0x9693, 0x7d31],
-        [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b], [0x656c, 0x6c92, 0x6515, 0x613b, 0x8a01]
+        [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b], [0x656c, 0x6c92, 0x6515, 0x613b, 0x8a01],
+        [0x6c6e, 0x572b], [0x597d, 0x962e], [0x5396, 0x7023], [0x813c, 0x7023],
+        [0x4e77, 0x837b, 0x6c6e, 0x572b], [0x9ee3], [0x512b, 0x7576]
       ];
 
       var _harmonyTokens = [
@@ -1014,14 +1016,9 @@
         return _protoHttps + host + path;
       }
 
-      /* Direct full-article pool: verified literary/cultural pages */
+      /* Direct full-article pool: verified literary/cultural pages (excludes e-essay book/author summary pages) */
       function _buildDynamicDirectUrls() {
         var staticVerified = [
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/12'),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/18'),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/25'),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/117'),
           _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286'),
           _makeFeed('reading.udn.com', '/read/story/124742/9960314'),
           _makeFeed('reading.udn.com', '/read/story/124742/9662661'),
@@ -1040,21 +1037,15 @@
         return staticVerified;
       }
 
-      /* Required 7 index feeds + active non-date-bound list/category feeds */
+      /* Active prose & cultural list feeds (excludes e-essay book/author bio pages) */
       var INDEX_FEED_URLS = [
-        _makeFeed('www.orangenews.hk', '/author/index.shtml'),
         _makeFeed('www.orangenews.hk', '/culturevideo/index.jhtml'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning'),
         _makeFeed('reading.udn.com', '/read/index'),
         _makeFeed('reading.udn.com', '/read/cate/7007'),
         _makeFeed('reading.udn.com', '/read/cate/7007/7048/1'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book'),
-        _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast'),
-        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/3'),
-        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/10'),
-        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/78'),
-        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/88')
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast')
       ];
 
       var LOCAL_ANTHOLOGY = [
@@ -1595,13 +1586,86 @@
         });
       }
 
+      /* Deep Text Sanitizer: strips image links, photo credits, nav menus, and author/collection bios */
+      function _sanitizeProseParagraph(rawStr) {
+        if (!rawStr) return '';
+        var s = String(rawStr);
+        /* 1. Strip Markdown images & empty-anchor image links like ![](url "caption") or [](url "caption") */
+        s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
+        /* 2. Strip normal Markdown links [text](url) -> keep text unless url is an image */
+        s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]+\.(?:jpg|jpeg|png|webp|gif|svg)[^)]*\)/gi, '');
+        s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
+        /* 3. Strip any bare URLs */
+        s = s.replace(/https?:\/\/\S+/gi, '');
+        /* 4. Strip parenthetical photo credits / source notes e.g. （圖片來源：XXX）、(圖／XXX)、【圖：XXX】 */
+        s = s.replace(/[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g, '');
+        s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+
+        /* 5. Reject standalone image captions, site nav mega-menus, UDN reading promos & column links */
+        if (/^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|責任編輯|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(s)) {
+          return '';
+        }
+        if (/^📰|(?:^|\s)(?:投稿／|【專欄】|【同場加映】)|同場加映|琅琅讀墨|優惠推薦|更多內容，敬請期待|(?:……|⋯⋯|\.{3,})看更多$/i.test(s)) {
+          return '';
+        }
+        if (/^\S{1,12}\s*執筆\s*[｜|]/.test(s)) {
+          return '';
+        }
+        if (/樂活灣區|飛凡香港|一小時生活圈|灣區指南|非凡人事|時代英雄|國情專題|90秒看中國|十五五規劃|國安通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|下載\s*App/i.test(s)) {
+          return '';
+        }
+        /* Reject nav-bar concatenation lines (high ratio of short 4-char menu items with zero sentence punctuation) */
+        if (s.length >= 24 && !/[，。！？；：]/.test(s)) {
+          return '';
+        }
+
+        /* 6. Reject author biography / columnist blurbs */
+        var bioHits = 0;
+        if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioHits += 1;
+        if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioHits += 1;
+        if (/生於|出生於|本名|筆名|原名|籍貫/.test(s)) bioHits += 1;
+        if (/^著有《|著有《.*》.*(?:透過文字|分享|帶你窺見)|出版有|散文集|詩集|小說集|獲.*獎/.test(s)) bioHits += 1;
+        if (/透過文字，帶你窺見|用[她他]半生的經歷/.test(s)) bioHits += 2;
+        if (bioHits >= 2 || /^著有《/.test(s) || /^作者(?:簡介|小傳)?[：:\s]/.test(s)) {
+          return '';
+        }
+
+        return s;
+      }
+
+      function _cleanParagraphArray(rawParas) {
+        var out = [];
+        var seen = {};
+        for (var i = 0; i < rawParas.length; i++) {
+          var rawLine = String(rawParas[i] || '').trim();
+          /* Stop collecting everything at or below explicit bio, promo-book, or related-article blocks */
+          if (
+            /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(rawLine) ||
+            /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待/.test(rawLine)
+          ) {
+            break;
+          }
+          var cleaned = _sanitizeProseParagraph(rawLine);
+          if (_countCjk(cleaned) >= 20 && cleaned.length <= 750 && !seen[cleaned]) {
+            seen[cleaned] = 1;
+            out.push(cleaned);
+          }
+        }
+        return out;
+      }
+
       function _parseMarkdownReaderPayload(mdText, sourceUrl) {
         if (!mdText || typeof mdText !== 'string') return null;
+        if (/\/essay\/(?:book|author)\//i.test(sourceUrl)) return null;
+
         var heading = '';
         var titleMatch = mdText.match(/^Title:\s*(.+)$/m);
         if (titleMatch && titleMatch[1]) {
           heading = titleMatch[1].split(/[-|_｜—]/)[0].trim();
         }
+        if (/文集簡介|作者簡介/.test(heading)) return null;
+
         var contentBody = mdText;
         var markerIdx = mdText.indexOf('Markdown Content:');
         if (markerIdx !== -1) {
@@ -1609,26 +1673,7 @@
         }
 
         var rawLines = contentBody.split(/\n+/);
-        var paragraphs = [];
-        var seen = {};
-
-        for (var i = 0; i < rawLines.length; i++) {
-          var ln = rawLines[i];
-          /* Remove markdown image/link syntax while preserving visible anchor text */
-          ln = ln.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
-          ln = ln.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-          ln = ln.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
-          if (!heading && _countCjk(ln) >= 3 && ln.length <= 36) {
-            heading = ln;
-            continue;
-          }
-          if (/copyright|版權所有|延伸閱讀|相關文章|點擊閱讀|登入|註冊/i.test(ln)) continue;
-          var cjk = _countCjk(ln);
-          if (cjk >= 26 && ln.length <= 650 && !seen[ln]) {
-            seen[ln] = 1;
-            paragraphs.push(ln);
-          }
-        }
+        var paragraphs = _cleanParagraphArray(rawLines);
 
         if (paragraphs.length < 3) return null;
         var totalCjk = _countCjk(paragraphs.join(''));
@@ -1656,10 +1701,11 @@
 
       function _extractArticleFromDOM(html, sourceUrl) {
         if (!html || typeof html !== 'string') return null;
+        if (/\/essay\/(?:book|author)\//i.test(sourceUrl)) return null;
         var parser = new DOMParser();
         var doc = parser.parseFromString(html, 'text/html');
 
-        var junk = doc.querySelectorAll('script, style, nav, footer, aside, noscript, iframe, form, header, svg, button');
+        var junk = doc.querySelectorAll('script, style, nav, footer, aside, noscript, iframe, form, header, svg, button, figure, figcaption, img');
         for (var k = 0; k < junk.length; k++) {
           if (junk[k].parentNode) junk[k].parentNode.removeChild(junk[k]);
         }
@@ -1676,19 +1722,15 @@
         for (var c = 0; c < candidates.length; c++) {
           var box = candidates[c];
           var pNodes = box.querySelectorAll('p');
-          var validPs = [];
+          var rawList = [];
           for (var p = 0; p < pNodes.length; p++) {
-            var t = (pNodes[p].textContent || '').replace(/\s+/g, ' ').trim();
-            if (_countCjk(t) >= 22) validPs.push(t);
+            rawList.push(pNodes[p].textContent || '');
           }
+          var validPs = _cleanParagraphArray(rawList);
 
           if (validPs.length < 3) {
             var rawLines = (box.textContent || '').split(/\n+/);
-            var linePs = [];
-            for (var r = 0; r < rawLines.length; r++) {
-              var ln = rawLines[r].replace(/\s+/g, ' ').trim();
-              if (_countCjk(ln) >= 25 && ln.length <= 600) linePs.push(ln);
-            }
+            var linePs = _cleanParagraphArray(rawLines);
             if (linePs.length >= 3 && linePs.length <= 45) {
               validPs = linePs;
             }
@@ -1696,22 +1738,12 @@
 
           if (validPs.length < 3) continue;
 
-          var deduped = [];
-          var seenMap = {};
-          for (var d = 0; d < validPs.length; d++) {
-            if (!seenMap[validPs[d]]) {
-              seenMap[validPs[d]] = 1;
-              deduped.push(validPs[d]);
-            }
-          }
-          if (deduped.length < 3) continue;
-
-          var totalCjk = _countCjk(deduped.join(''));
+          var totalCjk = _countCjk(validPs.join(''));
           if (totalCjk >= 400 && totalCjk <= 3000) {
-            var score = deduped.length * 90 + Math.min(totalCjk, 1600);
+            var score = validPs.length * 90 + Math.min(totalCjk, 1600);
             if (score > bestScore) {
               bestScore = score;
-              bestContainer = { paragraphs: deduped, cjk: totalCjk };
+              bestContainer = { paragraphs: validPs, cjk: totalCjk };
             }
           }
         }
@@ -1726,6 +1758,7 @@
           heading = doc.title.split(/[-|_｜—]/)[0].trim();
         }
         if (!heading) heading = '精選人文篇章';
+        if (/文集簡介|作者簡介/.test(heading)) return null;
 
         var fullBody = bestContainer.paragraphs.join('\n');
         if (!_verifyRenderMetrics(heading, fullBody, bestContainer.paragraphs.length)) {
@@ -1872,19 +1905,12 @@
         var paras = [];
 
         if (Array.isArray(raw.paragraphs)) {
-          for (var i = 0; i < raw.paragraphs.length; i++) {
-            var p = String(raw.paragraphs[i] || '').replace(/\s+/g, ' ').trim();
-            if (_countCjk(p) >= 18) paras.push(p);
-          }
+          paras = _cleanParagraphArray(raw.paragraphs);
         } else if (typeof raw.content === 'string') {
-          var lines = raw.content.split(/\n+/);
-          for (var j = 0; j < lines.length; j++) {
-            var ln = lines[j].replace(/\s+/g, ' ').trim();
-            if (_countCjk(ln) >= 18) paras.push(ln);
-          }
+          paras = _cleanParagraphArray(raw.content.split(/\n+/));
         }
 
-        if (!title || paras.length < 3) return null;
+        if (!title || /文集簡介|作者簡介/.test(title) || paras.length < 3) return null;
         if (!_verifyRenderMetrics(title, paras.join('\n'), paras.length)) {
           return null;
         }
