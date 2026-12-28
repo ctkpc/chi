@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Run Article Crawler & Filter
         env:
@@ -34,5 +34,6 @@ jobs:
             echo "No changes to articles.json today."
           else
             git commit -m "chore: auto-update daily reading pool ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
             git push
           fi
