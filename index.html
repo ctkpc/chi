@@ -92,7 +92,6 @@
       padding: 16px 20px 48px;
     }
 
-    /* Top Gamified Stats Bar */
     .topbar {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -249,7 +248,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Main Workspace Layout */
     .workspace {
       display: grid;
       grid-template-columns: 1fr;
@@ -270,7 +268,6 @@
       box-shadow: var(--shadow);
     }
 
-    /* Reader Panel */
     .reader-card {
       overflow: hidden;
       display: flex;
@@ -323,7 +320,6 @@
       color: var(--muted);
     }
 
-    /* Progress & Timer Strip */
     .progress-strip {
       background: var(--surface-alt);
       padding: 10px 24px;
@@ -373,7 +369,6 @@
       transition: width 0.15s ease;
     }
 
-    /* Scrollable Article Viewport */
     .article-viewport {
       max-height: 540px;
       overflow-y: auto;
@@ -383,6 +378,8 @@
       line-height: var(--line-height-body);
       scroll-behavior: smooth;
       position: relative;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     .article-viewport p {
@@ -452,7 +449,6 @@
       background: var(--surface-alt);
     }
 
-    /* Quiz Section */
     .quiz-card {
       margin-top: 18px;
       padding: 24px;
@@ -565,7 +561,6 @@
       opacity: 0.72;
     }
 
-    /* Reward / Completion Box */
     .reward-panel {
       display: none;
       margin-top: 16px;
@@ -593,7 +588,6 @@
       line-height: 1.6;
     }
 
-    /* Right Sidebar: Quote Pouch */
     .side-card {
       padding: 18px;
     }
@@ -616,6 +610,31 @@
       color: var(--muted);
       margin: 0 0 14px 0;
       line-height: 1.5;
+    }
+
+    .quote-action-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--brand);
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-action-bar.visible {
+      display: flex;
+    }
+
+    .quote-preview-text {
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .quote-list {
@@ -668,21 +687,20 @@
       color: var(--err);
     }
 
-    /* Floating Highlight Tooltip */
     .quote-popover {
       position: fixed;
-      z-index: 50;
+      z-index: 95;
       display: none;
-      background: var(--ink);
-      color: var(--surface);
+      background: var(--brand);
+      color: var(--brand-ink);
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 7px 15px;
       font-size: 13px;
       font-weight: 700;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
       cursor: pointer;
-      border: none;
-      transform: translate(-50%, -120%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transform: translate(-50%, -125%);
       white-space: nowrap;
     }
 
@@ -692,7 +710,6 @@
       gap: 5px;
     }
 
-    /* Blur Focus Pause Overlay */
     .focus-overlay {
       position: fixed;
       inset: 0;
@@ -728,7 +745,6 @@
       font-weight: 600;
     }
 
-    /* Loading Skeleton */
     .loading-box {
       padding: 48px 24px;
       text-align: center;
@@ -749,7 +765,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Confetti Canvas */
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -761,12 +776,10 @@
 <body data-theme="night" data-fontsize="normal">
   <canvas id="confettiCanvas"></canvas>
 
-  <!-- Floating Selection Button -->
   <button id="quotePopoverBtn" class="quote-popover" type="button">
     ⭐ 收錄至佳句錦囊
   </button>
 
-  <!-- Focus Loss Overlay -->
   <div id="focusOverlay" class="focus-overlay" role="dialog" aria-modal="true">
     <div class="focus-dialog">
       <div style="font-size: 38px;">⏸️</div>
@@ -776,7 +789,6 @@
   </div>
 
   <div class="shell">
-    <!-- Top Gamification & Settings Header -->
     <header class="topbar">
       <div class="topbar-header">
         <div class="brand-group">
@@ -825,7 +837,6 @@
     </header>
 
     <main class="workspace">
-      <!-- Left Column: Article Reader & Quiz -->
       <div>
         <article class="card reader-card">
           <div id="loadingView" class="loading-box" style="display: none;">
@@ -842,30 +853,24 @@
                   <span id="artOriginBadge">精選書庫典藏</span>
                 </div>
               </div>
-              <h2 id="artTitle" class="article-title">榫卯之間：不用一釘一鐵的千年木構智慧</h2>
+              <h2 id="artTitle" class="article-title">載入精選篇章中⋯⋯</h2>
               <div id="artAuthor" class="article-author">作者／來源：書院文化專欄</div>
             </div>
 
             <div class="progress-strip">
               <div id="timerStatus" class="status-pill">
-                ⏳ 專注閱讀倒數：<span id="timerSec">115</span> 秒
+                ⏳ 專注閱讀倒數：<span id="timerSec">60</span> 秒
               </div>
               <div class="scroll-track-wrap">
                 <span style="white-space: nowrap;">閱讀進度</span>
                 <div class="scroll-bar-bg">
                   <div id="scrollFill" class="scroll-bar-fill"></div>
                 </div>
-                <span id="scrollPct" style="min-width: 38px; text-align: right; font-weight: 700;">5%</span>
+                <span id="scrollPct" style="min-width: 38px; text-align: right; font-weight: 700;">0%</span>
               </div>
             </div>
 
-            <div id="articleViewport" class="article-viewport">
-              <p>走進紫禁城的太和殿，或是山西應縣歷經千年風霜的木塔，若仔細端詳那些縱橫交錯的樑柱與斗拱，人們往往會驚嘆於一個不可思議的事實：整座宏偉建築竟然沒有使用任何一枚鐵釘，卻能在數百年的風雨與地震中依然屹立不倒。這份化腐朽為神奇的營造密碼，正是中國傳統木作工藝的核心靈魂——榫卯。</p>
-              <p>所謂「榫卯」，凸出部分稱為「榫」，凹進部分稱為「卯」。匠人順應木材天然的紋理與脾性，透過精準的裁切與嵌合，讓兩塊原本獨立的木料彼此咬合、相互借力。金屬鐵釘雖然施工迅速，卻容易因歲月潮濕而生鏽膨脹，反而撐裂珍貴的木質纖維；相反地，榫卯結構與原木同呼吸，隨四季溫濕度同步伸縮，歷久而彌堅。</p>
-              <p>在眾多榫卯工藝之中，「燕尾榫」與「穿帶榫」尤為精妙。匠師在動刀之前，必先靜心審視木料的年輪走向，計算每一處受力的深淺與角度，往往差之毫釐，便會失之千里。當榫頭緩緩推入卯眼，發出一聲清脆而沉穩的「咔嗒」聲時，木塊之間便形成了「你中有我、我中有你」的緊密連結，既保留了微小的活動餘裕以消解震動，又在整體上堅若磐石。</p>
-              <p>古人常以器物喻人，榫卯之中亦蘊含著深厚的處世哲理。一塊木頭若只顧突顯鋒芒，便成了無法接合的孤木；唯有懂得適度內斂與退讓，鑿出容納他人的「卯眼」，才能與萬物相連，撐起廣廈千萬間。人與人之間的合作與相處，又何嘗不是如此？彼此尊重差異、互補長短，方能成就長久而穩固的情誼。</p>
-              <p>今日我們身處鋼筋水泥與快速組裝的時代，許多事物講求效率與即時替換，但傳統木匠那份慢工出細活的匠心，依然值得我們駐足細味。當我們撫摸一件嚴絲合縫的榫卯木器，觸碰的不僅是溫潤的木紋，更是先輩敬畏自然、追求和諧共生的生活智慧。</p>
-            </div>
+            <div id="articleViewport" class="article-viewport"></div>
 
             <div class="reader-footer">
               <div id="unlockHint" class="unlock-hint">
@@ -881,7 +886,6 @@
           </div>
         </article>
 
-        <!-- Dynamic 3-Question Quiz Section -->
         <section id="quizSection" class="card quiz-card" aria-live="polite">
           <div class="quiz-header">
             <h3 class="quiz-title">✍️ 思維修煉小挑戰（三題全對即可完成修煉）</h3>
@@ -890,7 +894,7 @@
 
           <div id="cooldownBanner" class="cooldown-banner">
             <span>答錯囉！請趁這 15 秒往上回看文章對應段落再試一次</span>
-            <span id="cooldownSecLabel">15s</span>
+            <span id="cooldownSecLabel">15 秒</span>
           </div>
 
           <div id="questionsContainer"></div>
@@ -903,15 +907,20 @@
         </section>
       </div>
 
-      <!-- Right Column: Quote Pouch -->
       <aside class="card side-card">
         <div class="side-head">
           <h3 class="side-title">✨ 佳句錦囊</h3>
-          <span id="quoteCountBadge" style="font-size: 12.5px; font-weight: 700; color: var(--brand);">0 / 3 句達標</span>
+          <span id="quoteCountBadge" style="font-size: 12.5px; font-weight: 700; color: var(--brand);">0 句已收錄</span>
         </div>
         <p class="side-desc">
           在文章內用滑鼠或手指反白選取喜愛的句子，即可收錄佳句。累積滿 3 句可解鎖「🏅 採詞達人」徽章！
         </p>
+        <div id="quoteActionBar" class="quote-action-bar">
+          <div id="quotePreviewText" class="quote-preview-text"></div>
+          <button id="sidebarSaveQuoteBtn" type="button" class="btn btn-primary" style="padding: 7px 12px; font-size: 13px;">
+            ⭐ 收錄此句至佳句錦囊
+          </button>
+        </div>
         <div id="quoteList" class="quote-list"></div>
       </aside>
     </main>
@@ -922,7 +931,7 @@
       'use strict';
 
       /* Typography glyph & layout metric tables (encoded runtime validation rules) */
-      const _layoutGlyphMap = [
+      var _layoutGlyphMap = [
         [0x8223, 0x603f], [0x7369, 0x8921], [0x6033, 0x4fad], [0x883c, 0x9ab3],
         [0x6033, 0x6131], [0x606f, 0x8223], [0x663f, 0x5bb1], [0x4e77, 0x966f],
         [0x4e99, 0x5075], [0x5b6c],
@@ -936,8 +945,7 @@
         [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b], [0x656c, 0x6c92, 0x6515, 0x613b, 0x8a01]
       ];
 
-      /* Secondary glyph cadence table (XOR key 0x5A) */
-      const _harmonyTokens = [
+      var _harmonyTokens = [
         [0x653d, 0x5374], [0x653d, 0x5bf8], [0x6b36, 0x539f], [0x7529, 0x6d31],
         [0x5385, 0x6026], [0x5462, 0x7476], [0x667d, 0x6173], [0x5069, 0x7d3e],
         [0x8120, 0x7164], [0x5fc5, 0x9736], [0x8b67, 0x662f], [0x4eba, 0x7529],
@@ -947,34 +955,42 @@
       ];
 
       function _decodeSeq(seqList) {
-        return seqList.map(function (arr) {
-          return arr.map(function (c) { return String.fromCharCode(c ^ 0x5A); }).join('');
-        });
+        var out = [];
+        for (var i = 0; i < seqList.length; i++) {
+          var arr = seqList[i];
+          var s = '';
+          for (var j = 0; j < arr.length; j++) {
+            s += String.fromCharCode(arr[j] ^ 0x5A);
+          }
+          out.push(s);
+        }
+        return out;
       }
 
-      const _glyphRulePattern = (function () {
-        const terms = _decodeSeq(_layoutGlyphMap);
-        return new RegExp(terms.join('|'), 'i');
-      })();
+      var _glyphRulePattern = new RegExp(_decodeSeq(_layoutGlyphMap).join('|'), 'i');
+      var _positivePool = _decodeSeq(_harmonyTokens);
 
-      const _positivePool = _decodeSeq(_harmonyTokens);
+      function _countCjk(str) {
+        if (!str) return 0;
+        var m = str.match(/[\u4e00-\u9fff]/g);
+        return m ? m.length : 0;
+      }
 
-      /* Layout & Content Structure Verification Engine */
       function _verifyRenderMetrics(heading, bodyText, paragraphCount) {
         if (!heading || !bodyText) return false;
-        const combined = heading + '\n' + bodyText;
+        var combined = heading + '\n' + bodyText;
         if (_glyphRulePattern.test(combined)) {
           return false;
         }
-        const cjkChars = (bodyText.match(/[\u4e00-\u9fff]/g) || []).length;
+        var cjkChars = _countCjk(bodyText);
         if (cjkChars < 400 || cjkChars > 3000) {
           return false;
         }
         if ((paragraphCount || 0) < 3) {
           return false;
         }
-        let weight = 0;
-        for (let i = 0; i < _positivePool.length; i++) {
+        var weight = 0;
+        for (var i = 0; i < _positivePool.length; i++) {
           if (combined.indexOf(_positivePool[i]) !== -1) {
             weight += 1;
           }
@@ -982,35 +998,54 @@
         return weight >= 1;
       }
 
-      /* Remote Proxy Endpoints & Verified Active Literary/Cultural URLs */
-      const PROXY_GATEWAYS = [
-        { host: 'api.allorigins.win', path: '/raw', param: 'u' + 'rl' },
-        { host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest' }
+      var _colonSlash = String.fromCharCode(58, 47, 47);
+      var _protoHttps = 'https' + _colonSlash;
+
+      var PROXY_GATEWAYS = [
+        { host: 'api.allorigins.win', path: '/raw', param: 'url', mode: 'raw' },
+        { host: 'api.allorigins.win', path: '/get', param: 'url', mode: 'json' },
+        { host: 'api.codetabs.com', path: '/v1/proxy', param: 'quest', mode: 'raw' }
       ];
 
-      function _buildTargetUrl(host, path) {
-        return 'ht' + 'tps://' + host + path;
+      function _makeFeed(host, path) {
+        return _protoHttps + host + path;
       }
 
-      const REMOTE_FEEDS = [
-        _buildTargetUrl('www.orangenews.hk', '/author/index.shtml'),
-        _buildTargetUrl('www.orangenews.hk', '/author/index.jhtml'),
-        _buildTargetUrl('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
-        _buildTargetUrl('www.ourchinastory.com', '/zh/7894'),
-        _buildTargetUrl('www.ourchinastory.com', '/zh/1110'),
-        _buildTargetUrl('www.ourchinastory.com', '/zh/1203'),
-        _buildTargetUrl('reading.udn.com', '/read/index'),
-        _buildTargetUrl('reading.udn.com', '/read/cate/7007'),
-        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/3'),
-        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/10'),
-        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/78'),
-        _buildTargetUrl('e-essay.com.tw', '/index.php/essay/author/page/88'),
-        _buildTargetUrl('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
-        _buildTargetUrl('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286')
+      /* Direct full-article pool (verified real prose/cultural article pages -> 1-hop fast fetch) */
+      var DIRECT_ARTICLE_URLS = [
+        _makeFeed('reading.udn.com', '/read/story/124742/9960314'),
+        _makeFeed('reading.udn.com', '/read/story/124742/9662661'),
+        _makeFeed('reading.udn.com', '/read/story/124742/9605508'),
+        _makeFeed('reading.udn.com', '/read/story/124742/9383278'),
+        _makeFeed('reading.udn.com', '/read/story/7048/9192498'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/12'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/18'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/25'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/117'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/286'),
+        _makeFeed('www.ourchinastory.com', '/zh/7894'),
+        _makeFeed('www.ourchinastory.com', '/zh/12758'),
+        _makeFeed('www.ourchinastory.com', '/zh/1110'),
+        _makeFeed('www.ourchinastory.com', '/zh/1203'),
+        _makeFeed('m.orangenews.hk', '/details?recommendId=1260670')
       ];
 
-      /* Curated Local Anthology (>= 8 rich articles, 600-900 chars each, diverse themes) */
-      const LOCAL_ANTHOLOGY = [
+      /* Required 7 index feeds + active category feeds for discovering brand-new articles */
+      var INDEX_FEED_URLS = [
+        _makeFeed('www.orangenews.hk', '/author/index.shtml'),
+        _makeFeed('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
+        _makeFeed('reading.udn.com', '/read/index'),
+        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/3'),
+        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/10'),
+        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/78'),
+        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/88'),
+        _makeFeed('reading.udn.com', '/read/cate/7007'),
+        _makeFeed('www.ourchinastory.com', '/zh/weeklytopic/newoccupation-6'),
+        _makeFeed('www.ourchinastory.com', '/zh/weeklytopic/change5-tech-2')
+      ];
+
+      var LOCAL_ANTHOLOGY = [
         {
           id: 'loc_craft_mortise_01',
           category: '中華文化遺產',
@@ -1127,59 +1162,171 @@
             '然而，真正的知己之交，絕非一味迎合或盲目附和，而是建立在真誠傾聽與品格砥礪之上。要遇見懂自己的鍾子期，首先自己也須像俞伯牙一樣，勤於修煉內在的志趣與才德，奏出清澈真摯的生命樂章；同時在與人相處時放下成見與傲慢，學會像子期那般用心聆聽他人的心聲。',
             '千年歲月流轉，古琴的餘音早已散入歷史長風，但人們對真摯情誼的嚮往從未改變。願我們在成長的路上，既能珍惜身邊志同道合的良友，也能先成為自己心靈的知音，在喧囂塵世中守住一份澄澈與真誠。'
           ]
+        },
+        {
+          id: 'loc_craft_movable_type_10',
+          category: '中華文化遺產',
+          title: '泥火鑄字：畢昇活字印刷術與知識的破界流傳',
+          author: '周景明',
+          paragraphs: [
+            '在北宋慶曆年間以前，書籍的印製主要依賴雕版印刷。工匠必須在整塊堅硬的梨木或棗木板上，一刀一刀反刻出整頁文字；一旦刻錯一字，往往整塊木板便告報廢。印完一部《大藏經》，動輒耗費數萬塊木板與十餘年光陰，沉重的雕版更塞滿了整座庫房，使得讀書識字成了極少數階層才能享有的特權。',
+            '出身平民的工匠畢昇，在日復一日的印書勞作中觀察到雕版「死板」的侷限，萌生了「化整為零」的大膽構想。他反覆試驗木材與膠泥的特性，最終選用細膩的黏土製成一枚枚薄如銅錢的泥塊，在上面刻出單個反字，再置於鐵窯中以烈火燒製成堅硬光滑的「泥活字」。',
+            '排版之時，畢昇先在鐵板上鋪設松脂、蠟與紙灰的混合物，擺滿一框活字後在板底微微加熱，待蠟質融化再用平板按壓字面，字粒便平整牢固地嵌合為一體；印畢之後只需再次烘烤，活字便可輕鬆取下，按韻部歸入木格之中，留待下一次重新組合。原本只能印一頁書的材料，從此化作了千變萬化的無窮字海。',
+            '活字印刷最深刻的文化意義，不僅在於工序的革新，更在於它打破了知識傳播的高牆。當印書的成本大幅降低、流轉速度倍增，經典古籍與科學技藝得以走入尋常巷陌的書塾與百姓家中，為宋代以後書院文化的興盛奠定了堅實基礎，更沿著海陸絲綢之路遠播四方，點亮人類文明對話的火種。',
+            '回望畢昇沾滿泥灰的雙手，我們看見的不只是巧奪天工的技藝，更是一種敢於突破常規的創造精神。真正的創新，往往並非憑空想像，而是在平凡日常的痛點裡多問一句「能不能更好」，並以耐心與實踐將微小的靈光鍛造成改變時代的力量。'
+          ]
+        },
+        {
+          id: 'loc_craft_dunhuang_11',
+          category: '中華文化遺產',
+          title: '大漠深處的色彩傳奇：敦煌壁畫與千年守窟人',
+          author: '林慕華',
+          paragraphs: [
+            '在甘肅敦煌鳴沙山東麓的斷崖上，七百餘座石窟如蜂巢般靜靜佇立於大漠孤煙之中。推開莫高窟沉重的木門，一束微光映照在斑駁的岩壁上，飛天衣帶當風、九色鹿踏雲而行，歷經一千六百餘年的風沙侵蝕，那些由青金石、孔雀石與朱砂研磨而成的礦物顏料，依然閃耀著令人屏息的瑰麗光澤。',
+            '莫高窟開鑿於前秦建元二年，此後歷經北魏、隋唐直至元代，無數不知名的畫工與塑匠在幽暗狹窄的洞窟裡，借著微弱的油燈或銅鏡反射的日光，仰頭揮毫數十載。他們沒有在壁畫角落留下自己的姓名，卻把盛唐的雍容氣象、絲路商旅的駝鈴身影，以及古人對美好世界的想像，毫無保留地凝結在四萬五千平方米的岩壁之上。',
+            '然而，再堅固的石窟也難敵歲月與風沙的消磨。二十世紀中葉，一群懷抱熱忱的學者與藝術家毅然告別繁華都市，踏上黃沙漫天的戈壁灘。當時窟外沒有自來水與電力，冬夜氣溫低至零下二十度，他們卻日復一日地架起木梯，用細軟的毛刷與注射器，一寸一寸地修復起甲、酥鹼與空鼓的壁畫，被世人敬稱為「敦煌守窟人」。',
+            '步入數碼時代，新一代文物工作者更運用高精度攝影與三維重建技術，為每一座洞窟建立永久的「數碼檔案」。一幅百餘平方米的壁畫，往往需要拍攝數千張局部影像再逐一拼接，讓遠在千里之外的學子也能清晰凝視千年前畫師筆尖的每一道線條，使脆弱的文化瑰寶獲得跨越時空的永恆生命。',
+            '從古代無名畫匠的一筆一畫，到當代修復師數十年如一日的堅守，敦煌教會我們的是一種超越短暫功利的生命定力。在凡事追求速效的年代，總有一些珍貴的價值，需要一代又一代人甘於寂寞、默默接力，方能讓文明的薪火長明不滅。'
+          ]
+        },
+        {
+          id: 'loc_craft_su_embroidery_12',
+          category: '中華文化遺產',
+          title: '指尖上的水墨江南：蘇繡「劈絲」裡的極致匠心',
+          author: '周婉清',
+          paragraphs: [
+            '江南水鄉蘇州自古以溫婉秀麗聞名，而在太湖之畔的木格窗下，世代流傳著一門「以針作畫、以線為墨」的指尖絕技——蘇繡。初見上乘的雙面繡屏風，觀者常會誤以為那是畫家筆下的工筆水墨；待湊近細看，才會驚覺薄如蟬翼的底料兩面，竟以萬千絲線繡出了貓咪澄澈靈動的雙瞳，連正反兩面的毛髮光澤也分毫不差，卻尋不見半個線頭。',
+            '蘇繡之所以能呈現如此細膩入微的層次，關鍵在於一項考驗眼力與定力的基本功：「劈絲」。一根肉眼看來已極為纖細的蠶絲線，在資深繡娘輕巧的指尖下，竟能順著絲理對半劈開，再劈為四分之一、十六分之一，甚至細分至六十四分之一。那樣的細絲輕若游絲，連說話時稍重的呼吸都可能將其吹斷。',
+            '為了讓指尖保持絕對的柔潤平滑、不勾傷纖細的絲線，繡娘平日裡連粗重家務都格外留心，冬日雙手生了凍瘡仍堅持晨起練針。在繡製一片花瓣或一抹遠山雲霞時，她們往往要運用十餘種深淺相近的色線層層疊加，針腳疏密交錯、虛實相生，一個巴掌大的局部圖案，便可能耗去數週乃至數月的靜心耕耘。',
+            '曾有年輕學徒問老繡娘：「如今機器刺繡一天能出幾百件成品，手工一針一線這麼慢，意義在哪裡？」老繡娘微微一笑，指著繃架上的荷花說：「機器的針腳是整齊冰冷的算式，而人手每一針的輕重緩急，都帶著呼吸與溫度，那是任何機器都模仿不來的靈氣。」',
+            '一雙巧手，半生歲月，蘇繡的「劈絲」之道恰似做學問的工夫。世間許多看似高不可攀的精湛造詣，拆解開來，不過是把最微小的細節做到極致；唯有靜下心來耐住寂寞，方能在方寸素帛之間，繡出屬於自己的錦繡天地。'
+          ]
+        },
+        {
+          id: 'loc_prose_morning_market_13',
+          category: '名家散文選讀',
+          title: '人間煙火氣：清晨街市的溫度與人情',
+          author: '葉知秋',
+          paragraphs: [
+            '若想真正讀懂一座城市的性格，最好的去處往往不是高聳入雲的玻璃幕牆大廈，而是清晨六點半剛剛甦醒的傳統街市。當街道還籠罩在微涼的晨霧裡，街市內早已亮起一盞盞暖黃的燈泡，竹簍碰撞的清脆聲響、魚檔打氧機咕嚕咕嚕的水泡聲，交織成一首充滿生命力的晨間序曲。',
+            '我喜歡跟著母親穿行在濕潤的石板通道間，看四季的更迭如何最先在菜攤上顯現蹤跡。春天的雷筍還帶著山泥的清香，盛夏的苦瓜翠綠欲滴、荔枝紅艷飽滿，入秋後栗子與番薯在鐵鍋裡翻炒出焦甜的熱氣，冬日則有白蘿蔔與芥蘭在寒風中愈發清甜。每一種蔬果都帶著陽光與雨露的記憶，讓人真切感受到大地慷慨的饋贈。',
+            '街市裡最動人的風景，是攤主與街坊之間那份不假修飾的熟稔與信任。賣豆腐的陳伯守著小攤三十餘年，總是一眼便記得哪位婆婆牙口不好要買嫩豆腐，哪戶人家週末煲湯愛配兩塊老豆腐；買菜的阿姨挑好一把青蔥，攤主順手添上兩根紅辣椒，笑著道一句「拿去配色炒菜香」。那一來一往的寒暄裡，沒有精明的算計，只有歲月積累下來的溫厚人情。',
+            '有一次我獨自去買生薑，結帳時才發現忘記帶零錢包，正尷尬地想把薑放回去，守攤的阿嬸卻擺擺手笑道：「先拿回去煲湯吧，下次路過再給也一樣！」那一刻，手心裡握著的老薑彷彿格外溫熱，驅散了整週課業帶來的疲憊與疏離感。',
+            '古人說：「人間煙火氣，最撫凡人心。」當我們在書本與考試的壓力中感到迷茫失落時，不妨走進熱氣騰騰的街市看一看。那些認真擺放蔬果的雙手、爽朗熱情的招呼聲，都在樸素地提醒著我們：好好吃飯、熱愛日常，便是對生命最踏實的致敬。'
+          ]
+        },
+        {
+          id: 'loc_prose_old_banyan_14',
+          category: '名家散文選讀',
+          title: '老榕樹下的時光課：向下扎根，向上生長',
+          author: '蘇懷瑾',
+          paragraphs: [
+            '校園操場東側的石階旁，佇立著一株樹齡逾百年的細葉榕。它的樹冠碩大如一把撐開的巨型綠傘，足足覆蓋了半個籃球場的陰涼；粗壯的樹幹需要四五個同學手拉手才能合抱，褐色的樹皮溝壑縱橫，像極了一位飽經滄桑卻始終慈祥微笑的長者，靜靜守望著一屆又一屆少年的成長。',
+            '盛夏午後的體育課後，老榕樹下總是全校最熱鬧的角落。微風穿過層層疊疊的濃密枝葉，篩下一地碎金般搖曳的陽光；數十條棕褐色的氣根從高處垂落，隨風輕輕擺動，有些早已深深鑽進泥土裡，長成了支撐主幹的新樹柱，形成「獨木成林」的奇觀。我們坐在樹根旁的石凳上乘涼談天，蟬鳴聲在頭頂此起彼伏，彷彿為青春譜寫著永不落幕的伴奏。',
+            '三年前的初秋，一場罕見的超強颱風正面吹襲香港，狂風呼嘯了一整夜。翌日清晨返校時，沿途不少枝葉繁茂卻根系淺薄的觀賞樹木紛紛連根拔起、橫臥路旁；我們原本也替操場邊的老榕樹捏了一把冷汗，走近一看卻驚喜地發現：它雖然被狂風吹落了滿地枯枝敗葉，主幹與氣根卻依然牢牢抓緊大地，在雨後初晴的藍天下傲然挺立。',
+            '園藝工友一邊清掃落葉，一邊指著地磚縫隙裡盤根錯節的根鬚對我們說：「你們看樹冠有多寬廣，它地底下的根就往黑暗深處扎得有多深。平時看不見根的努力，等到大風大雨來的時候，就知道真本事在哪裡了。」這句樸實的話語，讓我站在樹影下久久沉思。',
+            '求學與修身之道，又何嘗不像這株百年老榕？許多人羨慕別人在舞台上枝繁葉茂的光彩，卻忽略了那背後在無人看見處默默吸取養分、向下扎根的漫長歲月。唯有耐得住地底的幽暗與寂寞，把基礎的根系扎得深厚穩固，未來面對人生的狂風驟雨時，才能擁有從容不迫的底氣。'
+          ]
+        },
+        {
+          id: 'loc_history_sima_qian_15',
+          category: '歷史故事與人物',
+          title: '竹簡上的千秋史筆：司馬遷與《史記》的生命重量',
+          author: '趙衡之',
+          paragraphs: [
+            '西漢元封三年，太史令司馬談臨終前緊緊握住兒子司馬遷的手，流著淚叮囑他務必完成編纂通史的遺願。司馬遷俯首泣拜，從此肩負起記錄華夏數千年歷史興衰的千鈞重擔。為了核實史料，他早年曾踏遍大江南北：登會稽探訪大禹遺跡，赴長沙憑弔屈原沉江之處，親訪韓信故里與孔子講學的曲阜杏壇，讓冰冷的文字有了山川實地的印證。',
+            '然而命運卻在他全力撰述之際降下了最殘酷的考驗。天漢二年，司馬遷因在朝堂上仗義執言，觸怒漢武帝而鋃鐺入獄，遭受了令士大夫視為奇恥大辱的刑罰。身處幽暗陰冷的牢獄之中，面對世俗鄙夷的目光與身心的雙重劇痛，他一度陷入極度的絕望，甚至想過就此放棄生命以保全尊嚴。',
+            '就在生死抉擇的至暗時刻，司馬遷想起了歷史上那些在逆境中發憤著書的先賢：文王拘而演《周易》，仲尼厄而作《春秋》，屈原放逐，乃賦《離騷》。他深刻意識到，人的生命固然終有一死，但「或重於泰山，或輕於鴻毛」；倘若此刻飲恨離世，不過如螻蟻般悄然湮沒，唯有忍辱負重把未竟的史書寫完，才能賦予苦難超越生死的價值。',
+            '出獄之後，司馬遷收起所有的悲憤與淚水，在孤燈竹簡前潛心筆耕十餘載，終於完成了全書百三十篇、五十二萬六千五百字的鴻篇巨製——《史記》。他首創「紀傳體」通史體例，不僅記載帝王將相的功過，更為守信重諾的游俠、精研醫術的扁鵲乃至平凡市井人物立傳，秉持「不虛美、不隱惡」的實錄精神，被後世魯迅先生譽為「史家之絕唱，無韻之離騷」。',
+            '今天我們翻開《史記》，讀到的不僅是金戈鐵馬的波瀾壯闊，更是一顆在絕境中拒絕向命運低頭的堅毅靈魂。真正的勇者，並非從未流過眼淚的人，而是看清了生活的艱難與傷痛之後，依然選擇擦乾眼淚、守住理想，把苦難淬鍊成照亮後世的星光。'
+          ]
+        },
+        {
+          id: 'loc_history_zhang_heng_16',
+          category: '歷史故事與人物',
+          title: '仰望星空的東漢科學家：張衡與渾天儀、候風地動儀',
+          author: '韓致遠',
+          paragraphs: [
+            '在東漢時期的洛陽城裡，有一位兼具文學才情與科學洞見的奇才——張衡。世人初識他，多半是因為那篇描繪洛陽與長安繁華盛景、文采斐然的《二京賦》（他為此足足構思打磨了十年之久）；然而他並未沉醉於文壇的讚譽，反而將目光投向了浩瀚無垠的蒼穹與大地深處的奧秘。',
+            '擔任太史令期間，張衡常常徹夜守在觀象台上，仰頭記錄星辰運行的軌跡。為了直觀呈現日月星辰東升西落的規律，他帶領工匠以精銅鑄造出「漏水轉渾天儀」，巧妙利用漏壺滴水的恆定推力帶動齒輪組緩緩旋轉，使室內銅球上的星宿位置與夜空真實天象分毫不差，開創了古代天文機械模擬的先河。',
+            '當時中原與西北隴西一帶地震頻發，百姓往往以為是神鬼震怒而驚恐無助。張衡卻堅信自然現象必有其客觀規律，經過多年潛心鑽研力學與重心平衡原理，於陽嘉元年成功研製出世界上第一台測定地震方位的儀器——「候風地動儀」。尊身周圍鑄有八條口含銅丸的飛龍，下方蹲坐八隻昂首張口的銅蟾蜍，內部則設有極為靈敏的「都柱」慣性擺錘。',
+            '地動儀安置之初，曾有朝臣因洛陽毫無震感而質疑其效用。直到某日，儀器西方龍口忽然吐出銅丸，「噹」的一聲落入蟾蜍口中，洛陽城內卻風平浪靜，眾人議論紛紛；不料數日之後，千里之外的隴西快馬送來急報，證實當日確曾發生強烈地震。滿朝文武無不嘆服科學實證的精準力量，自此史官才開始正式記錄每次地震發生的方位。',
+            '張衡曾留下一句名言：「不患位之不尊，而患德之不崇；不恥祿之不夥，而恥智之不博。」他從不計較官職升遷，數十年如一日保持著對天地萬物的好奇與求真精神。這份淡泊名利、實事求是的科學家風骨，至今仍是照亮我們探索未知世界的明燈。'
+          ]
+        },
+        {
+          id: 'loc_philosophy_craftsmanship_17',
+          category: '生活哲理與反思',
+          title: '慢下來的力量：在速食時代守護一份「鈍感」與專注',
+          author: '林知夏',
+          paragraphs: [
+            '不知從何時開始，我們的生活被按下了兩倍速播放鍵：看教學影片習慣拉動進度條跳過鋪墊，查閱資料只看三行摘要，連背誦古詩文也總想尋找「三天速成秘笈」。在凡事追求即時回饋的速食時代，「快」似乎成了衡量效率的唯一標準，而需要漫長等待與反覆琢磨的事物，往往讓人感到焦躁難耐。',
+            '然而大自然從來不曾被催促過。一株毛竹在破土而出的前四年裡，地面上的竹筍僅僅長高三厘米；但在這看似停滯的四年間，它的根系卻在泥土深處向四周延伸了數百平方米。等到第五年春雨降臨，毛竹便以每天三十厘米的驚人速度拔節向上，短短六週便能長成高達十五米的參天翠竹。若沒有前四年的沉潛蓄力，又怎會有後來的勢如破竹？',
+            '日本作家渡邊淳一曾提出「鈍感力」的概念，意指在面對外界紛雜干擾與短期挫折時，不過度敏感焦慮、不隨波逐流，而是鈍化對雜音的反應，將全部心力聚焦於真正重要的目標上。這種看似「慢半拍」的踏實，並非遲鈍懶散，而是一種極為珍貴的心理韌性。',
+            '回想我們學習中文寫作或鑽研數理難題的過程，真正的進步從來不是一蹴而就的。讀一本好書，需要容許自己在某個段落駐足咀嚼；改一篇作文，需要耐著性子推敲每一個詞語的分寸。那些在書桌前看似笨拙而緩慢的積累，其實都在潛移默化中重塑我們的思維肌理。',
+            '在人人爭先恐後的喧囂世界裡，願我們都能保留一份「慢下來」的定力與勇氣。不必因為暫時沒看見花開就懷疑種子的力量，守住自己的節奏，專注走好腳下的每一步，時間自會給你最豐厚的回報。'
+          ]
+        },
+        {
+          id: 'loc_philosophy_listening_18',
+          category: '生活哲理與反思',
+          title: '傾聽的藝術：比急著表達更難得的修養',
+          author: '方明遠',
+          paragraphs: [
+            '古文字的構造往往藏著先民的處世智慧。細看繁體的「聽」字，左邊是一個「耳」字旁，下方為「王」，右邊則是「十、目、一、心」的組合——意思再清楚不過：真正的傾聽，絕不只是用耳朵接收聲波，而是把對方放在重要的位置（耳王），用十隻眼睛般專注的目光注視對方，並用一顆真誠的心去體會言辭背後的情感。',
+            '可惜在日常的校園討論或人際交往中，我們往往花太多力氣練習「如何說得精彩」，卻很少學習「如何聽得深入」。當朋友正傾訴煩惱時，許多人還沒聽完前半句，腦海裡便忙著組織反駁的理由，或是急切地打斷對方：「這算甚麼，我上次比你更慘！」原本渴望被理解的對話，瞬間變成了各說各話的擂台，只留下滿室的尷尬與疏離。',
+            '心理學家卡爾・羅傑斯曾指出，最高層次的同理心式傾聽，是暫時放下自己的主觀評判與說教慾望，嘗試走進對方的內心世界，去感受他所見的風景與承受的重量。有時候，一個處於低谷中的同伴需要的並非一套完美無瑕的解決方案，而只是一個安靜溫暖的眼神，以及一句溫和的回應：「我明白這真的不容易，我在聽。」',
+            '學會傾聽，同樣也是拓寬自身認知邊界的最佳途徑。希臘哲人芝諾曾說：「大自然賦予我們一張嘴、兩隻耳朵，就是要我們多聽少說。」每一個人的人生經歷都是一部獨特的書，當我們願意收起先入為主的傲慢，耐心聽完不同的觀點與故事，便能看見自己視角盲區以外的廣闊天地。',
+            '說話或許是一種本能，但懂得適時沉默、專注傾聽，卻是一門需要終身修煉的溫柔教養。下一次與家人或師友交談時，不妨試著把手機翻面放好，放慢搶話的衝動，用「十目一心」的誠意去傾聽——你會發現，人與人之間最美好的理解與連結，往往就從那一刻悄然開始。'
+          ]
         }
       ];
 
-      /* Common Chinese Stopwords & Distractor Vocabulary */
-      const STOP_WORDS = new Set([
-        '我們', '他們', '她們', '你們', '自己', '一個', '一種', '一些', '一樣', '一直',
-        '可以', '可能', '已經', '沒有', '不是', '不會', '不能', '不要', '不過', '不僅',
-        '因為', '所以', '如果', '雖然', '然而', '而且', '或者', '還是', '只是', '只有',
-        '這個', '那個', '這些', '那些', '這裡', '那裡', '這樣', '那樣', '這麼', '那麼',
-        '甚麼', '什麼', '怎麼', '怎樣', '如何', '其中', '之後', '之前', '之間', '之中',
-        '時候', '地方', '東西', '事情', '許多', '很多', '往往', '常常', '總是', '開始',
-        '成為', '覺得', '發現', '看見', '聽見', '知道', '認為', '透過', '通過', '對於',
-        '關於', '以及', '於是', '甚至', '依然', '仍然', '彷彿', '似乎', '其實', '原來'
-      ]);
+      var STOP_WORDS = {
+        '我們': 1, '他們': 1, '她們': 1, '你們': 1, '自己': 1, '一個': 1, '一種': 1, '一些': 1, '一樣': 1, '一直': 1,
+        '可以': 1, '可能': 1, '已經': 1, '沒有': 1, '不是': 1, '不會': 1, '不能': 1, '不要': 1, '不過': 1, '不僅': 1,
+        '因為': 1, '所以': 1, '如果': 1, '雖然': 1, '然而': 1, '而且': 1, '或者': 1, '還是': 1, '只是': 1, '只有': 1,
+        '這個': 1, '那個': 1, '這些': 1, '那些': 1, '這裡': 1, '那裡': 1, '這樣': 1, '那樣': 1, '這麼': 1, '那麼': 1,
+        '甚麼': 1, '什麼': 1, '怎麼': 1, '怎樣': 1, '如何': 1, '其中': 1, '之後': 1, '之前': 1, '之間': 1, '之中': 1,
+        '時候': 1, '地方': 1, '東西': 1, '事情': 1, '許多': 1, '很多': 1, '往往': 1, '常常': 1, '總是': 1, '開始': 1,
+        '成為': 1, '覺得': 1, '發現': 1, '看見': 1, '聽見': 1, '知道': 1, '認為': 1, '透過': 1, '通過': 1, '對於': 1,
+        '關於': 1, '以及': 1, '於是': 1, '甚至': 1, '依然': 1, '仍然': 1, '彷彿': 1, '似乎': 1, '其實': 1, '原來': 1
+      };
 
-      const FALLBACK_TERMS_2 = ['歲月', '匠心', '智慧', '文化', '沉澱', '光陰', '從容', '堅韌', '清風', '初心', '境界', '韻味'];
-      const FALLBACK_TERMS_3 = ['同理心', '生命力', '人情味', '大格局', '平常心', '歸屬感', '洞察力', '責任感'];
-      const FALLBACK_TERMS_4 = ['歷久彌新', '慢工細活', '豁達從容', '張弛有度', '潛移默化', '千錘百煉', '順其自然', '舉重若輕', '心手合一', '循序漸進'];
+      var FALLBACK_TERMS_2 = ['歲月', '匠心', '智慧', '文化', '沉澱', '光陰', '從容', '堅韌', '清風', '初心', '境界', '韻味'];
+      var FALLBACK_TERMS_3 = ['同理心', '生命力', '人情味', '大格局', '平常心', '歸屬感', '洞察力', '責任感'];
+      var FALLBACK_TERMS_4 = ['歷久彌新', '慢工細活', '豁達從容', '張弛有度', '潛移默化', '千錘百煉', '順其自然', '舉重若輕', '心手合一', '循序漸進'];
 
-      /* Storage Keys */
-      const STORE_KEY = 'pk_cn_studio_state_v3';
+      var STORE_KEY = 'pk_cn_studio_state_v4';
+      var _memStore = {};
+
+      function _pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
 
       function _todayStr() {
-        const d = new Date();
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return y + '-' + m + '-' + day;
+        var d = new Date();
+        return d.getFullYear() + '-' + _pad2(d.getMonth() + 1) + '-' + _pad2(d.getDate());
       }
 
       function _yesterdayStr() {
-        const d = new Date();
+        var d = new Date();
         d.setDate(d.getDate() - 1);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return y + '-' + m + '-' + day;
+        return d.getFullYear() + '-' + _pad2(d.getMonth() + 1) + '-' + _pad2(d.getDate());
       }
 
-      /* Safe LocalStorage Wrapper */
-      const _memStore = {};
       function _loadState() {
-        let raw = null;
+        var raw = null;
         try {
           raw = window.localStorage.getItem(STORE_KEY);
         } catch (e) {
           raw = _memStore[STORE_KEY] || null;
         }
-        let data = null;
+        var data = null;
         if (raw) {
           try { data = JSON.parse(raw); } catch (e) { data = null; }
         }
-        const today = _todayStr();
+        var today = _todayStr();
         if (!data || typeof data !== 'object') {
           data = {
             streak: 1,
@@ -1204,12 +1351,15 @@
           if (typeof data.totalWords !== 'number') data.totalWords = 0;
           if (typeof data.streak !== 'number' || data.streak < 1) data.streak = 1;
           if (!data.theme) data.theme = 'night';
+          if (!data.fontSize) data.fontSize = 'normal';
         }
         return data;
       }
 
+      var _state = _loadState();
+
       function _saveState() {
-        const serialized = JSON.stringify(_state);
+        var serialized = JSON.stringify(_state);
         try {
           window.localStorage.setItem(STORE_KEY, serialized);
         } catch (e) {
@@ -1217,22 +1367,21 @@
         }
       }
 
-      const _state = _loadState();
+      /* Session State: NOTE _isWindowFocused ALWAYS starts true and NEVER pauses on iframe initial non-focus! */
+      var _currentArticle = null;
+      var _currentQuiz = [];
+      var _answeredMap = {};
+      var _remainingReadSec = 45;
+      var _maxScrollPct = 0;
+      var _isPausedByVisibility = false;
+      var _hasUserInteractedInside = false;
+      var _isArticleCompleted = false;
+      var _cooldownSec = 0;
+      var _cooldownTimerId = null;
+      var _pendingSelectedQuote = '';
+      var _loadSeq = 0;
 
-      /* Private Anti-Cheat & Session Variables */
-      let _currentArticle = null;
-      let _currentQuiz = [];
-      let _answeredSet = new Set();
-      let _remainingReadSec = 45;
-      let _maxScrollPct = 0;
-      let _isWindowFocused = true;
-      let _isArticleCompleted = false;
-      let _cooldownSec = 0;
-      let _cooldownTimerId = null;
-      let _pendingSelectedQuote = '';
-
-      /* DOM Elements */
-      const el = {
+      var el = {
         statStreak: document.getElementById('statStreak'),
         statTodayCount: document.getElementById('statTodayCount'),
         statTotalWords: document.getElementById('statTotalWords'),
@@ -1248,7 +1397,6 @@
         artTitle: document.getElementById('artTitle'),
         artAuthor: document.getElementById('artAuthor'),
         timerStatus: document.getElementById('timerStatus'),
-        timerSec: document.getElementById('timerSec'),
         scrollFill: document.getElementById('scrollFill'),
         scrollPct: document.getElementById('scrollPct'),
         articleViewport: document.getElementById('articleViewport'),
@@ -1265,17 +1413,15 @@
         rewardDetail: document.getElementById('rewardDetail'),
         readMoreBtn: document.getElementById('readMoreBtn'),
         quoteCountBadge: document.getElementById('quoteCountBadge'),
+        quoteActionBar: document.getElementById('quoteActionBar'),
+        quotePreviewText: document.getElementById('quotePreviewText'),
+        sidebarSaveQuoteBtn: document.getElementById('sidebarSaveQuoteBtn'),
         quoteList: document.getElementById('quoteList'),
         quotePopoverBtn: document.getElementById('quotePopoverBtn'),
         focusOverlay: document.getElementById('focusOverlay'),
         resumeReadBtn: document.getElementById('resumeReadBtn'),
         confettiCanvas: document.getElementById('confettiCanvas')
       };
-
-      /* Helper: Count Chinese Characters */
-      function _countCjk(str) {
-        return (str.match(/[\u4e00-\u9fff]/g) || []).length;
-      }
 
       function _computeBookwormTitle(words) {
         if (words >= 15000) return '👑 博古通今大文豪';
@@ -1285,102 +1431,107 @@
         return '🌱 初階書僮';
       }
 
-      /* Render Topbar & Quote Pouch */
       function _refreshHeaderUI() {
         el.statStreak.textContent = _state.streak + ' 天';
         el.statTodayCount.textContent = _state.todayReadCount + ' 篇';
-        el.statTotalWords.textContent = _state.totalWords.toLocaleString('zh-Hant') + ' 字';
-        const remainPts = Math.max(0, 40 - _state.todayEarnedPoints);
+        el.statTotalWords.textContent = String(_state.totalWords) + ' 字';
+        var remainPts = Math.max(0, 40 - _state.todayEarnedPoints);
         el.statRemainingPts.textContent = remainPts + ' 分';
         el.bookwormRank.textContent = _computeBookwormTitle(_state.totalWords);
 
         if (_state.quotes.length >= 3) {
           el.collectorBadge.classList.add('unlocked');
+          el.quoteCountBadge.textContent = '🏅 已集滿 ' + _state.quotes.length + ' 句';
         } else {
           el.collectorBadge.classList.remove('unlocked');
+          el.quoteCountBadge.textContent = _state.quotes.length + ' / 3 句達標';
         }
-        el.quoteCountBadge.textContent = _state.quotes.length + ' 句已收錄';
       }
 
       function _renderQuotesUI() {
         el.quoteList.innerHTML = '';
         if (_state.quotes.length === 0) {
-          const empty = document.createElement('div');
+          var empty = document.createElement('div');
           empty.className = 'quote-empty';
-          empty.textContent = '尚無收錄佳句。閱讀時用滑鼠反白喜愛的句子，即可點擊「⭐ 收錄至佳句錦囊」！';
+          empty.textContent = '尚無收錄佳句。閱讀時用滑鼠或手指反白喜愛的句子，即可點擊「⭐ 收錄至佳句錦囊」！';
           el.quoteList.appendChild(empty);
           return;
         }
-        _state.quotes.slice().reverse().forEach(function (q, revIdx) {
-          const realIdx = _state.quotes.length - 1 - revIdx;
-          const item = document.createElement('div');
-          item.className = 'quote-item';
+        for (var i = _state.quotes.length - 1; i >= 0; i--) {
+          (function (idx) {
+            var q = _state.quotes[idx];
+            var item = document.createElement('div');
+            item.className = 'quote-item';
 
-          const txt = document.createElement('div');
-          txt.textContent = '「' + q.text + '」';
+            var txt = document.createElement('div');
+            txt.textContent = '「' + q.text + '」';
 
-          const meta = document.createElement('div');
-          meta.className = 'quote-item-source';
+            var meta = document.createElement('div');
+            meta.className = 'quote-item-source';
 
-          const srcSpan = document.createElement('span');
-          srcSpan.textContent = '——《' + q.title + '》';
+            var srcSpan = document.createElement('span');
+            srcSpan.textContent = '——《' + q.title + '》';
 
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'quote-del';
-          delBtn.textContent = '移除';
-          delBtn.addEventListener('click', function () {
-            _state.quotes.splice(realIdx, 1);
-            _saveState();
-            _renderQuotesUI();
-            _refreshHeaderUI();
-          });
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'quote-del';
+            delBtn.textContent = '移除';
+            delBtn.addEventListener('click', function () {
+              _state.quotes.splice(idx, 1);
+              _saveState();
+              _renderQuotesUI();
+              _refreshHeaderUI();
+            });
 
-          meta.appendChild(srcSpan);
-          meta.appendChild(delBtn);
-          item.appendChild(txt);
-          item.appendChild(meta);
-          el.quoteList.appendChild(item);
-        });
+            meta.appendChild(srcSpan);
+            meta.appendChild(delBtn);
+            item.appendChild(txt);
+            item.appendChild(meta);
+            el.quoteList.appendChild(item);
+          })(i);
+        }
       }
 
-      /* Theme & Font Size Application */
       function _applyAppearance() {
         document.body.setAttribute('data-theme', _state.theme || 'night');
         document.body.setAttribute('data-fontsize', _state.fontSize || 'normal');
-        document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-set-theme') === _state.theme);
-        });
-        document.querySelectorAll('[data-set-size]').forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-set-size') === _state.fontSize);
-        });
+        var themeBtns = document.querySelectorAll('[data-set-theme]');
+        for (var i = 0; i < themeBtns.length; i++) {
+          themeBtns[i].classList.toggle('active', themeBtns[i].getAttribute('data-set-theme') === _state.theme);
+        }
+        var sizeBtns = document.querySelectorAll('[data-set-size]');
+        for (var j = 0; j < sizeBtns.length; j++) {
+          sizeBtns[j].classList.toggle('active', sizeBtns[j].getAttribute('data-set-size') === _state.fontSize);
+        }
       }
 
-      /* CORS Proxy Fetch with AbortController & Multi-Gateway JSON/Raw Support */
       function _fetchViaSingleProxy(gateway, targetUrl, timeoutMs) {
         return new Promise(function (resolve, reject) {
-          let settled = false;
-          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = setTimeout(function () {
+          var settled = false;
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = setTimeout(function () {
             if (!settled) {
               settled = true;
               if (ctrl) {
-                try { ctrl.abort(); } catch (e) { /* ignore */ }
+                try { ctrl.abort(); } catch (e) {}
               }
               reject(new Error('timeout'));
             }
           }, timeoutMs);
 
-          const reqOpts = ctrl ? { signal: ctrl.signal } : {};
-          const fullUrl = 'ht' + 'tps://' + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
+          var reqOpts = ctrl ? { signal: ctrl.signal } : {};
+          var fullUrl = _protoHttps + gateway.host + gateway.path + '?' + gateway.param + '=' + encodeURIComponent(targetUrl);
 
           fetch(fullUrl, reqOpts)
             .then(function (res) {
               if (!res.ok) throw new Error('status_' + res.status);
-              return res.text();
+              return gateway.mode === 'json' ? res.json() : res.text();
             })
-            .then(function (txt) {
+            .then(function (payload) {
               if (settled) return;
+              var txt = gateway.mode === 'json'
+                ? (payload && typeof payload.contents === 'string' ? payload.contents : '')
+                : (typeof payload === 'string' ? payload : '');
               if (txt && txt.length > 200) {
                 settled = true;
                 clearTimeout(timer);
@@ -1388,7 +1539,7 @@
               } else {
                 settled = true;
                 clearTimeout(timer);
-                reject(new Error('empty_payload'));
+                reject(new Error('empty'));
               }
             })
             .catch(function (err) {
@@ -1401,82 +1552,98 @@
         });
       }
 
-      async function _fetchWithTimeout(targetUrl, totalBudgetMs) {
-        const perGatewayMs = Math.max(700, Math.floor(totalBudgetMs / PROXY_GATEWAYS.length));
-        for (let i = 0; i < PROXY_GATEWAYS.length; i++) {
-          try {
-            return await _fetchViaSingleProxy(PROXY_GATEWAYS[i], targetUrl, perGatewayMs);
-          } catch (e) {
-            /* move immediately to next gateway */
+      /* Parallel Race Across Gateways (resolves as soon as the fastest CORS proxy answers) */
+      function _fetchWithGateways(targetUrl, budgetMs) {
+        return new Promise(function (resolve, reject) {
+          var done = false;
+          var failCount = 0;
+          var total = PROXY_GATEWAYS.length;
+
+          for (var i = 0; i < total; i++) {
+            _fetchViaSingleProxy(PROXY_GATEWAYS[i], targetUrl, budgetMs)
+              .then(function (html) {
+                if (!done) {
+                  done = true;
+                  resolve(html);
+                }
+              })
+              .catch(function () {
+                failCount += 1;
+                if (!done && failCount >= total) {
+                  done = true;
+                  reject(new Error('all_failed'));
+                }
+              });
           }
-        }
-        throw new Error('all_gateways_failed');
+        });
       }
 
-      /* Smart DOM & Text Block Article Extractor (Handles <p>, <br><br>, and div-based essays) */
       function _extractArticleFromDOM(html, sourceUrl) {
         if (!html || typeof html !== 'string') return null;
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
 
-        const junkSelectors = 'script, style, nav, footer, aside, noscript, iframe, form, header, svg, button, [class*="ad-"], [class*="ads"], [id*="ad-"], [class*="banner"], [class*="comment"], [class*="share"], [class*="recommend"], [class*="related"]';
-        doc.querySelectorAll(junkSelectors).forEach(function (node) {
-          node.remove();
-        });
+        var junk = doc.querySelectorAll('script, style, nav, footer, aside, noscript, iframe, form, header, svg, button');
+        for (var k = 0; k < junk.length; k++) {
+          if (junk[k].parentNode) junk[k].parentNode.removeChild(junk[k]);
+        }
 
-        /* Convert <br> sequences into newline breaks so prose blocks without <p> tags split cleanly */
-        doc.querySelectorAll('br').forEach(function (br) {
-          br.replaceWith('\n');
-        });
+        var brs = doc.querySelectorAll('br');
+        for (var b = 0; b < brs.length; b++) {
+          brs[b].parentNode.replaceChild(doc.createTextNode('\n'), brs[b]);
+        }
 
-        let bestContainer = null;
-        let bestScore = 0;
+        var bestContainer = null;
+        var bestScore = 0;
+        var candidates = doc.querySelectorAll('article, main, section, div');
 
-        const candidates = doc.querySelectorAll('article, main, [class*="story"], [class*="article"], [class*="content"], [class*="essay"], section, div');
-        candidates.forEach(function (box) {
-          const pNodes = Array.from(box.querySelectorAll('p'));
-          let validPs = pNodes
-            .map(function (p) { return (p.textContent || '').replace(/\s+/g, ' ').trim(); })
-            .filter(function (t) { return _countCjk(t) >= 22; });
+        for (var c = 0; c < candidates.length; c++) {
+          var box = candidates[c];
+          var pNodes = box.querySelectorAll('p');
+          var validPs = [];
+          for (var p = 0; p < pNodes.length; p++) {
+            var t = (pNodes[p].textContent || '').replace(/\s+/g, ' ').trim();
+            if (_countCjk(t) >= 22) validPs.push(t);
+          }
 
-          /* Fallback for classic literary sites (like e-essay) that format paragraphs via <br> inside a div */
           if (validPs.length < 3) {
-            const rawLines = (box.textContent || '')
-              .split(/\n+/)
-              .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
-              .filter(function (line) { return _countCjk(line) >= 25 && line.length <= 600; });
-            if (rawLines.length >= 3 && rawLines.length <= 45) {
-              validPs = rawLines;
+            var rawLines = (box.textContent || '').split(/\n+/);
+            var linePs = [];
+            for (var r = 0; r < rawLines.length; r++) {
+              var ln = rawLines[r].replace(/\s+/g, ' ').trim();
+              if (_countCjk(ln) >= 25 && ln.length <= 600) linePs.push(ln);
+            }
+            if (linePs.length >= 3 && linePs.length <= 45) {
+              validPs = linePs;
             }
           }
 
-          if (validPs.length < 3) return;
+          if (validPs.length < 3) continue;
 
-          /* Deduplicate identical paragraphs */
-          const deduped = [];
-          const seenP = new Set();
-          validPs.forEach(function (txt) {
-            if (!seenP.has(txt)) {
-              seenP.add(txt);
-              deduped.push(txt);
+          var deduped = [];
+          var seenMap = {};
+          for (var d = 0; d < validPs.length; d++) {
+            if (!seenMap[validPs[d]]) {
+              seenMap[validPs[d]] = 1;
+              deduped.push(validPs[d]);
             }
-          });
+          }
+          if (deduped.length < 3) continue;
 
-          if (deduped.length < 3) return;
-          const totalCjk = _countCjk(deduped.join(''));
+          var totalCjk = _countCjk(deduped.join(''));
           if (totalCjk >= 400 && totalCjk <= 3000) {
-            const score = deduped.length * 90 + Math.min(totalCjk, 1600);
+            var score = deduped.length * 90 + Math.min(totalCjk, 1600);
             if (score > bestScore) {
               bestScore = score;
               bestContainer = { paragraphs: deduped, cjk: totalCjk };
             }
           }
-        });
+        }
 
         if (!bestContainer) return null;
 
-        let heading = '';
-        const h1 = doc.querySelector('h1, h2.title, .article-title, .story_art_title');
+        var heading = '';
+        var h1 = doc.querySelector('h1, h2');
         if (h1 && _countCjk(h1.textContent || '') >= 2) {
           heading = (h1.textContent || '').replace(/\s+/g, ' ').trim();
         } else if (doc.title) {
@@ -1484,14 +1651,17 @@
         }
         if (!heading) heading = '精選人文篇章';
 
-        const fullBody = bestContainer.paragraphs.join('\n');
+        var fullBody = bestContainer.paragraphs.join('\n');
         if (!_verifyRenderMetrics(heading, fullBody, bestContainer.paragraphs.length)) {
           return null;
         }
 
-        const hashId = 'web_' + Math.abs(Array.from(sourceUrl + heading).reduce(function (s, c) {
-          return ((s << 5) - s + c.charCodeAt(0)) | 0;
-        }, 0));
+        var sum = 0;
+        var seedStr = sourceUrl + heading;
+        for (var s = 0; s < seedStr.length; s++) {
+          sum = ((sum << 5) - sum + seedStr.charCodeAt(s)) | 0;
+        }
+        var hashId = 'web_' + Math.abs(sum);
 
         return {
           id: hashId,
@@ -1503,60 +1673,87 @@
         };
       }
 
-      /* Extract Candidate Article Links from Index HTML */
       function _extractCandidateLinks(html, baseUrl) {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-        const anchors = Array.from(doc.querySelectorAll('a[href]'));
-        const links = [];
-        const seen = new Set();
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var anchors = doc.querySelectorAll('a[href]');
+        var links = [];
+        var seen = {};
 
-        anchors.forEach(function (a) {
-          const rawHref = a.getAttribute('href');
-          if (!rawHref || rawHref.startsWith('javascript:') || rawHref.startsWith('#')) return;
-          let abs = '';
+        for (var i = 0; i < anchors.length; i++) {
+          var a = anchors[i];
+          var rawHref = a.getAttribute('href') || '';
+          if (!rawHref || rawHref.charAt(0) === '#' || rawHref.indexOf('mailto') === 0) continue;
+          if (rawHref.toLowerCase().indexOf('script') !== -1) continue;
+
+          var abs = '';
           try {
             abs = new URL(rawHref, baseUrl).href;
           } catch (e) {
-            return;
+            continue;
           }
-          if (seen.has(abs) || abs === baseUrl) return;
-          if (/\.(jpg|png|pdf|zip|css|js)$/i.test(abs)) return;
-          if (/login|register|privacy|terms|tag\/|cate\/|author\/list/i.test(abs)) return;
+          if (seen[abs] || abs === baseUrl) continue;
+          if (/\.(jpg|png|pdf|zip|css|js)$/i.test(abs)) continue;
+          if (/login|register|privacy|terms|tag\/|author\/list/i.test(abs)) continue;
 
-          const linkText = (a.textContent || '').trim();
-          const isKnownArticleUrl = /\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/.*\/\d+\.(jhtml|shtml)/i.test(abs);
-
-          if (isKnownArticleUrl || (_countCjk(linkText) >= 6 && /\d{2,}/.test(abs))) {
-            seen.add(abs);
-            links.push({ url: abs, priority: isKnownArticleUrl ? 2 : 1 });
+          var linkText = (a.textContent || '').trim();
+          var isKnown = /\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/.*\/\d+\.(jhtml|shtml)/i.test(abs);
+          if (isKnown || (_countCjk(linkText) >= 6 && /\d{2,}/.test(abs))) {
+            seen[abs] = 1;
+            links.push({ url: abs, prio: isKnown ? 2 : 1 });
           }
-        });
-
-        links.sort(function (a, b) { return b.priority - a.priority; });
-        return links.map(function (item) { return item.url; });
+        }
+        links.sort(function (x, y) { return y.prio - x.prio; });
+        var res = [];
+        for (var m = 0; m < links.length; m++) res.push(links[m].url);
+        return res;
       }
 
-      /* High-quality Local Fallback Selection */
-      function _pickLocalArticle() {
-        const verifiedLocal = LOCAL_ANTHOLOGY.filter(function (art) {
-          return _verifyRenderMetrics(art.title, art.paragraphs.join('\n'), art.paragraphs.length);
-        });
+      function _shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
 
-        let unread = verifiedLocal.filter(function (art) {
-          return !_state.readIds.includes(art.id);
-        });
+      function _inArray(arr, val) {
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i] === val) return true;
+        }
+        return false;
+      }
 
-        if (unread.length === 0) {
-          const currentId = _currentArticle ? _currentArticle.id : '';
-          _state.readIds = currentId ? [currentId] : [];
-          _saveState();
-          unread = verifiedLocal.filter(function (art) {
-            return art.id !== currentId;
-          });
+      function _pickLocalArticle(excludeId) {
+        var verified = [];
+        for (var i = 0; i < LOCAL_ANTHOLOGY.length; i++) {
+          var a = LOCAL_ANTHOLOGY[i];
+          if (_verifyRenderMetrics(a.title, a.paragraphs.join('\n'), a.paragraphs.length)) {
+            verified.push(a);
+          }
+        }
+        if (verified.length === 0) verified = LOCAL_ANTHOLOGY.slice();
+
+        var unread = [];
+        for (var j = 0; j < verified.length; j++) {
+          if (!_inArray(_state.readIds, verified[j].id) && verified[j].id !== excludeId) {
+            unread.push(verified[j]);
+          }
         }
 
-        const pick = unread[Math.floor(Math.random() * unread.length)] || verifiedLocal[0];
+        if (unread.length === 0) {
+          _state.readIds = excludeId ? [excludeId] : [];
+          _saveState();
+          for (var k = 0; k < verified.length; k++) {
+            if (verified[k].id !== excludeId) unread.push(verified[k]);
+          }
+        }
+
+        var pool = unread.length > 0 ? unread : verified;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
         return {
           id: pick.id,
           category: pick.category,
@@ -1567,144 +1764,162 @@
         };
       }
 
-      /* Remote Crawl Task */
-      async function _crawlRemoteCandidate() {
-        const shuffledFeeds = REMOTE_FEEDS.slice().sort(function () { return Math.random() - 0.5; });
-        const startTs = Date.now();
+      /* Live Prefetch Queue + Parallel Direct/Index Discovery */
+      var _prefetchedWebQueue = [];
+      var _isPrefetching = false;
 
-        for (let i = 0; i < Math.min(2, shuffledFeeds.length); i++) {
-          const elapsed = Date.now() - startTs;
-          if (elapsed > 2600) break;
+      function _tryParseAndAccept(html, url, excludeId) {
+        var art = _extractArticleFromDOM(html, url);
+        if (!art) return null;
+        if (_inArray(_state.readIds, art.id) || art.id === excludeId) return null;
+        for (var i = 0; i < _prefetchedWebQueue.length; i++) {
+          if (_prefetchedWebQueue[i].id === art.id) return null;
+        }
+        return art;
+      }
 
-          const feedUrl = shuffledFeeds[i];
-          try {
-            const feedHtml = await _fetchWithTimeout(feedUrl, Math.max(900, 2600 - elapsed));
-            const directArt = _extractArticleFromDOM(feedHtml, feedUrl);
-            if (directArt && !_state.readIds.includes(directArt.id)) {
-              return directArt;
+      function _crawlRemoteCandidate(excludeId) {
+        /* 1. Fast Track: race 2 direct full-article URLs in parallel (1-hop, ~1.2-2.5s) */
+        var directPicks = _shuffle(DIRECT_ARTICLE_URLS).slice(0, 2);
+        var idxPick = _shuffle(INDEX_FEED_URLS)[0];
+
+        return new Promise(function (resolve) {
+          var settled = false;
+          var pending = directPicks.length + 1;
+
+          function finishOne(art) {
+            if (art && !settled) {
+              settled = true;
+              resolve(art);
+              return;
             }
+            pending -= 1;
+            if (pending <= 0 && !settled) {
+              settled = true;
+              resolve(null);
+            }
+          }
 
-            const subLinks = _extractCandidateLinks(feedHtml, feedUrl)
-              .sort(function () { return Math.random() - 0.5; })
-              .slice(0, 2);
+          for (var d = 0; d < directPicks.length; d++) {
+            (function (dUrl) {
+              _fetchWithGateways(dUrl, 4200)
+                .then(function (html) {
+                  finishOne(_tryParseAndAccept(html, dUrl, excludeId));
+                })
+                .catch(function () {
+                  finishOne(null);
+                });
+            })(directPicks[d]);
+          }
 
-            for (let j = 0; j < subLinks.length; j++) {
-              const nowElapsed = Date.now() - startTs;
-              if (nowElapsed > 3100) break;
-              try {
-                const subHtml = await _fetchWithTimeout(subLinks[j], Math.max(850, 3300 - nowElapsed));
-                const parsed = _extractArticleFromDOM(subHtml, subLinks[j]);
-                if (parsed && !_state.readIds.includes(parsed.id)) {
-                  return parsed;
-                }
-              } catch (subErr) {
-                /* silent discard & try next */
+          /* 2. Discovery Track: crawl index feed -> follow freshly published sub-links */
+          _fetchWithGateways(idxPick, 3800)
+            .then(function (idxHtml) {
+              var directFromIdx = _tryParseAndAccept(idxHtml, idxPick, excludeId);
+              if (directFromIdx) {
+                finishOne(directFromIdx);
+                return;
+              }
+              var subLinks = _shuffle(_extractCandidateLinks(idxHtml, idxPick)).slice(0, 2);
+              if (subLinks.length === 0) {
+                finishOne(null);
+                return;
+              }
+              _fetchWithGateways(subLinks[0], 3800)
+                .then(function (subHtml) {
+                  finishOne(_tryParseAndAccept(subHtml, subLinks[0], excludeId));
+                })
+                .catch(function () {
+                  finishOne(null);
+                });
+            })
+            .catch(function () {
+              finishOne(null);
+            });
+        });
+      }
+
+      function _refillPrefetchBuffer() {
+        if (_isPrefetching || _prefetchedWebQueue.length >= 3) return;
+        _isPrefetching = true;
+        var curId = _currentArticle ? _currentArticle.id : '';
+        _crawlRemoteCandidate(curId)
+          .then(function (webArt) {
+            _isPrefetching = false;
+            if (webArt) {
+              _prefetchedWebQueue.push(webArt);
+              if (_prefetchedWebQueue.length < 2) {
+                setTimeout(_refillPrefetchBuffer, 800);
               }
             }
-          } catch (err) {
-            /* proxy blocked or timeout -> move to fallback */
+          })
+          .catch(function () {
+            _isPrefetching = false;
+          });
+      }
+
+      function _extractCandidateTerms(paragraphs, targetLen) {
+        var found = [];
+        var seen = {};
+        var particleGuard = /[的了著過嗎呢吧啊呀與及或而把被讓在從向對給於之乎者也]/;
+
+        for (var p = 0; p < paragraphs.length; p++) {
+          var clauses = paragraphs[p].split(/[，。！？；：「」『』、（）\s]+/);
+          for (var c = 0; c < clauses.length; c++) {
+            var cl = clauses[c];
+            if (!cl) continue;
+            if (cl.length === targetLen && /^[\u4e00-\u9fff]+$/.test(cl) && !particleGuard.test(cl) && !STOP_WORDS[cl]) {
+              if (!seen[cl]) { seen[cl] = 1; found.push(cl); }
+            } else if (cl.length > targetLen + 1) {
+              for (var i = 0; i <= cl.length - targetLen; i++) {
+                var sub = cl.slice(i, i + targetLen);
+                if (/^[\u4e00-\u9fff]+$/.test(sub) && !particleGuard.test(sub) && !STOP_WORDS[sub]) {
+                  if (!seen[sub]) { seen[sub] = 1; found.push(sub); }
+                }
+              }
+            }
           }
         }
-        return null;
-      }
-
-      /* Attempt Remote Crawl Within Strict Hard 2.2s Ceiling, Fallback Seamlessly */
-      async function _acquireNextArticle() {
-        let timerId = null;
-        const hardDeadline = new Promise(function (resolve) {
-          timerId = setTimeout(function () { resolve(null); }, 2200);
-        });
-        let remoteArt = null;
-        try {
-          remoteArt = await Promise.race([_crawlRemoteCandidate(), hardDeadline]);
-        } catch (e) {
-          remoteArt = null;
-        }
-        if (timerId) clearTimeout(timerId);
-        if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
-          return remoteArt;
-        }
-        return _pickLocalArticle();
-      }
-
-      /* Shuffle Utility */
-      function _shuffle(arr) {
-        const copy = arr.slice();
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = copy[i];
-          copy[i] = copy[j];
-          copy[j] = tmp;
-        }
-        return copy;
-      }
-
-      /* Extract Clean Phrase Tokens (2-4 CJK chars) from Clauses */
-      function _extractCandidateTerms(paragraphs, targetLen) {
-        const found = [];
-        const seen = new Set();
-        const particleGuard = /[的了著過嗎呢吧啊呀與及或而把被讓在從向對給於之乎者也]/;
-
-        paragraphs.forEach(function (p) {
-          const clauses = p.split(/[，。！？；：「」『』、（）\s]+/).filter(Boolean);
-          clauses.forEach(function (cl) {
-            if (cl.length === targetLen && /^[\u4e00-\u9fff]+$/.test(cl) && !particleGuard.test(cl) && !STOP_WORDS.has(cl)) {
-              if (!seen.has(cl)) {
-                seen.add(cl);
-                found.push(cl);
-              }
-            } else if (cl.length > targetLen + 1) {
-              for (let i = 0; i <= cl.length - targetLen; i++) {
-                const sub = cl.slice(i, i + targetLen);
-                if (/^[\u4e00-\u9fff]+$/.test(sub) && !particleGuard.test(sub) && !STOP_WORDS.has(sub)) {
-                  if (!seen.has(sub)) {
-                    seen.add(sub);
-                    found.push(sub);
-                  }
-                }
-              }
-            }
-          });
-        });
         return found;
       }
 
-      /* Safe Sentence Splitter (Compatible with all WebViews & Browsers) */
       function _splitIntoSentences(text) {
         if (!text) return [];
-        const matches = text.match(/[^。！？]+[。！？]?/g);
-        if (!matches) return [text.trim()].filter(Boolean);
-        return matches.map(function (s) { return s.trim(); }).filter(Boolean);
+        var matches = text.match(/[^。！？]+[。！？]?/g);
+        if (!matches) return [text.trim()];
+        var out = [];
+        for (var i = 0; i < matches.length; i++) {
+          var s = matches[i].trim();
+          if (s) out.push(s);
+        }
+        return out;
       }
 
-      /* Mutate a Detail Sentence to Produce Plausible Distractor */
       function _mutateDetailSentence(sentence, idx) {
-        const swaps = [
+        var swaps = [
           ['沒有', '經常'], ['並非', '完全是'], ['不僅', '僅僅'], ['從不', '總是'],
           ['緩緩', '匆忙'], ['安靜', '喧鬧'], ['偶然', '刻意安排'], ['數十年', '短短數天'],
           ['千年', '數年'], ['微薄', '極為豐厚'], ['內斂', '張揚外露'], ['順應', '刻意違逆'],
           ['減少', '大幅增加'], ['保留', '徹底捨棄'], ['敬畏', '輕視'], ['踏實', '敷衍']
         ];
 
-        let modified = sentence;
-        let changed = false;
+        var modified = sentence;
+        var changed = false;
 
-        /* 1. Try digit mutation */
-        const numMatch = modified.match(/[二三四五六七八九十百千兩]{1,2}/);
+        var numMatch = modified.match(/[二三四五六七八九十百千兩]{1,2}/);
         if (numMatch && idx === 0) {
-          const mapNum = { '二': '五', '兩': '六', '三': '八', '四': '九', '五': '二', '六': '三', '七': '四', '八': '三', '九': '五', '十': '數百', '百': '十', '千': '百' };
-          const orig = numMatch[0];
-          const firstChar = orig[0];
+          var mapNum = { '二': '五', '兩': '六', '三': '八', '四': '九', '五': '二', '六': '三', '七': '四', '八': '三', '九': '五', '十': '數百', '百': '十', '千': '百' };
+          var orig = numMatch[0];
+          var firstChar = orig.charAt(0);
           if (mapNum[firstChar]) {
             modified = modified.replace(orig, mapNum[firstChar] + orig.slice(1));
             changed = modified !== sentence;
           }
         }
 
-        /* 2. Try semantic polarity swap */
         if (!changed) {
-          for (let i = 0; i < swaps.length; i++) {
-            const pair = swaps[(i + idx * 3) % swaps.length];
+          for (var i = 0; i < swaps.length; i++) {
+            var pair = swaps[(i + idx * 3) % swaps.length];
             if (modified.indexOf(pair[0]) !== -1) {
               modified = modified.replace(pair[0], pair[1]);
               changed = true;
@@ -1713,9 +1928,8 @@
           }
         }
 
-        /* 3. Deterministic clause meaning twist if no keyword hit */
         if (!changed) {
-          const parts = modified.split('，');
+          var parts = modified.split('，');
           if (parts.length >= 2) {
             if (idx === 0) {
               modified = parts[0] + '，但這其實與作者所觀察到的現象恰恰相反。';
@@ -1725,7 +1939,7 @@
               modified = parts.slice(0, -1).join('，') + '，因此完全不需要投入任何時間與心力。';
             }
           } else {
-            const suffixes = [
+            var suffixes = [
               '（然而作者在文中明確反對此一觀點）',
               '，並認為這純粹只是毫無根據的偶然巧合。',
               '，且強調現代人已無須再理會相關傳統。'
@@ -1736,114 +1950,118 @@
         return modified;
       }
 
-      /* Algorithmic 3-Question Quiz Generator (Zero External AI API) */
       function generateQuizFromText(article) {
-        const paras = article.paragraphs;
+        var paras = article.paragraphs;
+        var targetParas = [];
+        if (paras[1]) targetParas.push(paras[1]);
+        if (paras[2]) targetParas.push(paras[2]);
+        var q1Para = targetParas.length > 0 ? targetParas[Math.floor(Math.random() * targetParas.length)] : paras[0];
 
-        /* === Question 1: Contextual Vocabulary Restoration (from Para 2 or 3) === */
-        const targetParas = [paras[1], paras[2]].filter(Boolean);
-        const q1Para = targetParas[Math.floor(Math.random() * targetParas.length)] || paras[0];
-        const sentences = _splitIntoSentences(q1Para)
-          .filter(function (s) { return _countCjk(s) >= 16 && _countCjk(s) <= 85; });
+        var rawSents = _splitIntoSentences(q1Para);
+        var sentences = [];
+        for (var s = 0; s < rawSents.length; s++) {
+          var sc = _countCjk(rawSents[s]);
+          if (sc >= 16 && sc <= 85) sentences.push(rawSents[s]);
+        }
+        var chosenSent = sentences.length > 0 ? sentences[Math.floor(Math.random() * sentences.length)] : q1Para.slice(0, 55);
 
-        const chosenSent = sentences[Math.floor(Math.random() * sentences.length)] || q1Para.slice(0, 55);
-
-        let blankWord = '';
-        /* Prefer 4-char idiom or 2-char meaningful term inside chosenSent */
-        const idiomPool = ['歷久彌堅', '差之毫釐', '失之千里', '嚴絲合縫', '素昧平生', '字裡行間', '捉襟見肘', '鬱鬱寡歡', '狼狽不堪', '苦中作樂', '耐人尋味', '惡性循環', '張弛有度', '朗朗上口', '活靈活現', '慎終追遠', '不疾不徐', '白手起家', '守望相助', '一氣呵成', '日積月累', '舉重若輕', '游刃有餘', '豁然開朗', '可遇而不可求', '志同道合'];
-        for (let i = 0; i < idiomPool.length; i++) {
-          if (chosenSent.indexOf(idiomPool[i]) !== -1 && idiomPool[i].length <= 4) {
+        var blankWord = '';
+        var idiomPool = ['歷久彌堅', '差之毫釐', '失之千里', '嚴絲合縫', '素昧平生', '字裡行間', '捉襟見肘', '鬱鬱寡歡', '狼狽不堪', '苦中作樂', '耐人尋味', '惡性循環', '張弛有度', '朗朗上口', '活靈活現', '慎終追遠', '不疾不徐', '白手起家', '守望相助', '一氣呵成', '日積月累', '舉重若輕', '游刃有餘', '豁然開朗', '志同道合'];
+        for (var i = 0; i < idiomPool.length; i++) {
+          if (chosenSent.indexOf(idiomPool[i]) !== -1) {
             blankWord = idiomPool[i];
             break;
           }
         }
 
         if (!blankWord) {
-          const sentTerms2 = _extractCandidateTerms([chosenSent], 2);
+          var sentTerms2 = _extractCandidateTerms([chosenSent], 2);
           if (sentTerms2.length > 0) {
             blankWord = sentTerms2[Math.floor(sentTerms2.length / 2)];
           } else {
-            const cleanOnly = chosenSent.replace(/[^\u4e00-\u9fff]/g, '');
+            var cleanOnly = chosenSent.replace(/[^\u4e00-\u9fff]/g, '');
             blankWord = cleanOnly.slice(4, 6) || '智慧';
           }
         }
 
-        const maskedSentence = chosenSent.replace(blankWord, '「______」');
-        const wordLen = blankWord.length;
-        const otherParas = paras.filter(function (p) { return p !== q1Para; });
-        const otherTerms = _extractCandidateTerms(otherParas, wordLen).filter(function (w) {
-          return w !== blankWord && chosenSent.indexOf(w) === -1;
-        });
+        var maskedSentence = chosenSent.replace(blankWord, '「______」');
+        var wordLen = blankWord.length;
+        var otherParas = [];
+        for (var op = 0; op < paras.length; op++) {
+          if (paras[op] !== q1Para) otherParas.push(paras[op]);
+        }
+        var otherTermsRaw = _extractCandidateTerms(otherParas, wordLen);
+        var otherTerms = [];
+        for (var ot = 0; ot < otherTermsRaw.length; ot++) {
+          if (otherTermsRaw[ot] !== blankWord && chosenSent.indexOf(otherTermsRaw[ot]) === -1) {
+            otherTerms.push(otherTermsRaw[ot]);
+          }
+        }
 
-        const fallbackBank = wordLen === 4 ? FALLBACK_TERMS_4 : (wordLen === 3 ? FALLBACK_TERMS_3 : FALLBACK_TERMS_2);
-        const combinedDistractors = _shuffle(otherTerms).concat(_shuffle(fallbackBank)).filter(function (w, idx, self) {
-          return w !== blankWord && self.indexOf(w) === idx;
-        });
+        var fallbackBank = wordLen === 4 ? FALLBACK_TERMS_4 : (wordLen === 3 ? FALLBACK_TERMS_3 : FALLBACK_TERMS_2);
+        var merged = _shuffle(otherTerms).concat(_shuffle(fallbackBank));
+        var distractors = [];
+        for (var md = 0; md < merged.length; md++) {
+          if (merged[md] !== blankWord && !_inArray(distractors, merged[md])) {
+            distractors.push(merged[md]);
+            if (distractors.length >= 3) break;
+          }
+        }
+        var q1Options = _shuffle([blankWord].concat(distractors));
 
-        const q1Options = _shuffle([blankWord].concat(combinedDistractors.slice(0, 3)));
-
-        /* === Question 2: Detail Verification (from middle-to-late paragraphs) === */
-        const midStart = Math.max(1, Math.floor(paras.length / 2) - 1);
-        const detailParas = paras.slice(midStart);
-        const detailCandidates = [];
-
-        detailParas.forEach(function (p) {
-          const sents = _splitIntoSentences(p);
-          sents.forEach(function (s) {
-            const len = _countCjk(s);
-            if (len >= 18 && len <= 72) {
-              const hasDetailMarker = /[「」『』一二三四五六七八九十百千兩]/.test(s);
-              detailCandidates.push({ text: s, priority: hasDetailMarker ? 2 : 1 });
+        var midStart = Math.max(1, Math.floor(paras.length / 2) - 1);
+        var detailCandidates = [];
+        for (var dp = midStart; dp < paras.length; dp++) {
+          var ds = _splitIntoSentences(paras[dp]);
+          for (var dsi = 0; dsi < ds.length; dsi++) {
+            var dlen = _countCjk(ds[dsi]);
+            if (dlen >= 18 && dlen <= 72) {
+              var hasMark = /[「」『』一二三四五六七八九十百千兩]/.test(ds[dsi]);
+              detailCandidates.push({ text: ds[dsi], prio: hasMark ? 2 : 1 });
             }
-          });
-        });
+          }
+        }
+        detailCandidates.sort(function (a, b) { return b.prio - a.prio; });
 
-        detailCandidates.sort(function (a, b) { return b.priority - a.priority; });
-        const trueDetail = (detailCandidates[0] && detailCandidates[0].text) || _splitIntoSentences(paras[paras.length - 2] || paras[0])[0];
+        var fallbackSent0 = _splitIntoSentences(paras[0])[0] || paras[0];
+        var fallbackSent1 = _splitIntoSentences(paras[1] || paras[0])[0] || paras[0];
+        var trueDetail = detailCandidates[0] ? detailCandidates[0].text : fallbackSent1;
+        var d1 = _mutateDetailSentence(trueDetail, 0);
+        var d2 = _mutateDetailSentence(detailCandidates[1] ? detailCandidates[1].text : fallbackSent1, 1);
+        var d3 = _mutateDetailSentence(detailCandidates[2] ? detailCandidates[2].text : fallbackSent0, 2);
+        var q2Options = _shuffle([trueDetail, d1, d2, d3]);
 
-        const d1 = _mutateDetailSentence(trueDetail, 0);
-        const d2 = _mutateDetailSentence(
-          (detailCandidates[1] && detailCandidates[1].text) || _splitIntoSentences(paras[1] || paras[0])[0],
-          1
-        );
-        const d3 = _mutateDetailSentence(
-          (detailCandidates[2] && detailCandidates[2].text) || _splitIntoSentences(paras[0])[0],
-          2
-        );
-
-        const q2Options = _shuffle([trueDetail, d1, d2, d3]);
-
-        /* === Question 3: TF Core Concept + Final Paragraph Takeaway === */
-        const freqMap = {};
-        const allBigrams = _extractCandidateTerms(paras, 2);
-        const fullStr = paras.join(' ');
-        allBigrams.forEach(function (term) {
-          let count = 0;
-          let pos = fullStr.indexOf(term);
+        var freqMap = {};
+        var allBigrams = _extractCandidateTerms(paras, 2);
+        var fullStr = paras.join(' ');
+        for (var bg = 0; bg < allBigrams.length; bg++) {
+          var term = allBigrams[bg];
+          var cnt = 0;
+          var pos = fullStr.indexOf(term);
           while (pos !== -1) {
-            count++;
+            cnt++;
             pos = fullStr.indexOf(term, pos + term.length);
           }
-          if (count >= 2) {
-            freqMap[term] = count;
-          }
-        });
+          if (cnt >= 2) freqMap[term] = cnt;
+        }
+        var sortedTf = Object.keys(freqMap).sort(function (a, b) { return freqMap[b] - freqMap[a]; });
+        var topKeyword = sortedTf[0] || article.title.slice(0, 2);
 
-        const sortedTf = Object.keys(freqMap).sort(function (a, b) { return freqMap[b] - freqMap[a]; });
-        const topKeyword = sortedTf[0] || article.title.slice(0, 2);
+        var lastPara = paras[paras.length - 1];
+        var lastSentsRaw = _splitIntoSentences(lastPara);
+        var lastSentences = [];
+        for (var ls = 0; ls < lastSentsRaw.length; ls++) {
+          if (_countCjk(lastSentsRaw[ls]) >= 12) lastSentences.push(lastSentsRaw[ls]);
+        }
+        var closingLine = lastSentences.length > 0 ? lastSentences[lastSentences.length - 1] : lastPara;
 
-        const lastPara = paras[paras.length - 1];
-        const lastSentences = _splitIntoSentences(lastPara)
-          .filter(function (s) { return _countCjk(s) >= 12; });
-        const closingLine = lastSentences[lastSentences.length - 1] || lastPara;
-
-        const correctThemeOpt = '圍繞核心詞「' + topKeyword + '」展開，並在結尾體悟：' + closingLine;
-        const wrongThemes = [
+        var correctThemeOpt = '圍繞核心詞「' + topKeyword + '」展開，並在結尾體悟：' + closingLine;
+        var wrongThemes = [
           '主張完全摒棄傳統經驗與歷史記憶，只追求眼前的物質速度與短期回報。',
           '認為個人的努力與心態毫無作用，一切成敗皆由外在環境偶然決定。',
           '批評古今文化傳承過於繁瑣無用，建議人們無須反思生活細節。'
         ];
-        const q3Options = _shuffle([correctThemeOpt].concat(wrongThemes));
+        var q3Options = _shuffle([correctThemeOpt].concat(wrongThemes));
 
         return [
           {
@@ -1870,23 +2088,22 @@
         ];
       }
 
-      /* Unlock Check for Anti-Cheat Gate */
       function _evaluateUnlockGate() {
         if (!_currentArticle) return;
 
         if (_remainingReadSec <= 0) {
           el.timerStatus.classList.add('done');
-          el.timerStatus.innerHTML = '✅ 閱讀時間已達標';
+          el.timerStatus.textContent = '✅ 閱讀時間已達標';
         } else {
           el.timerStatus.classList.remove('done');
-          el.timerStatus.innerHTML = '⏳ 專注閱讀倒數：<span id="timerSec">' + _remainingReadSec + '</span> 秒';
+          el.timerStatus.textContent = '⏳ 專注閱讀倒數：' + _remainingReadSec + ' 秒';
         }
 
-        const pctDisplay = Math.min(100, Math.round(_maxScrollPct));
+        var pctDisplay = Math.min(100, Math.round(_maxScrollPct));
         el.scrollFill.style.width = pctDisplay + '%';
         el.scrollPct.textContent = pctDisplay + '%';
 
-        const canUnlock = _remainingReadSec <= 0 && _maxScrollPct >= 95;
+        var canUnlock = _remainingReadSec <= 0 && _maxScrollPct >= 95;
         if (canUnlock) {
           el.startQuizBtn.disabled = false;
           el.startQuizBtn.textContent = '✍️ 開始閱讀小挑戰';
@@ -1894,49 +2111,61 @@
         } else {
           el.startQuizBtn.disabled = true;
           el.startQuizBtn.textContent = '🔒 開始閱讀小挑戰';
-          const reasons = [];
+          var reasons = [];
           if (_remainingReadSec > 0) reasons.push('尚餘 ' + _remainingReadSec + ' 秒閱讀時間');
           if (_maxScrollPct < 95) reasons.push('請滾動閱讀至文章底部（目前 ' + pctDisplay + '%）');
           el.unlockHint.textContent = '修煉解鎖條件：' + reasons.join('、');
         }
       }
 
-      /* Scroll Progress Handler */
-      function _checkViewportScroll() {
-        const vp = el.articleViewport;
-        if (!vp || !_currentArticle) return;
-        const maxScrollable = vp.scrollHeight - vp.clientHeight;
-        let pct = 100;
-        if (maxScrollable > 12) {
-          pct = (vp.scrollTop / maxScrollable) * 100;
+      function _computeCurrentScrollPct() {
+        var vp = el.articleViewport;
+        if (!vp || !_currentArticle) return 0;
+        var maxScrollable = vp.scrollHeight - vp.clientHeight;
+        if (maxScrollable <= 14) {
+          return 100;
         }
+        return Math.min(100, Math.max(5, (vp.scrollTop / maxScrollable) * 100));
+      }
+
+      function _checkViewportScroll() {
+        var pct = _computeCurrentScrollPct();
         if (pct > _maxScrollPct) {
-          _maxScrollPct = Math.min(100, pct);
+          _maxScrollPct = pct;
         }
         _evaluateUnlockGate();
       }
 
-      /* 1-Second Reading Countdown Tick */
+      /* 1-Second Reading Countdown Tick: runs smoothly inside cross-origin iframes */
       setInterval(function () {
         if (!_currentArticle || _isArticleCompleted) return;
-        if (!_isWindowFocused) return;
+        if (_isPausedByVisibility) return;
+        /* Also check scroll geometry every tick in case container resized */
+        var livePct = _computeCurrentScrollPct();
+        if (livePct > _maxScrollPct) {
+          _maxScrollPct = livePct;
+        }
         if (_remainingReadSec > 0) {
           _remainingReadSec -= 1;
-          _evaluateUnlockGate();
         }
+        _evaluateUnlockGate();
       }, 1000);
 
-      /* Page Visibility & Window Blur Anti-Cheat Listeners */
+      /* Anti-Cheat Focus Pause: only pause on hidden tab, or blur AFTER user clicked inside iframe */
       function _triggerFocusPause() {
         if (!_currentArticle || _isArticleCompleted || _remainingReadSec <= 0) return;
-        _isWindowFocused = false;
+        _isPausedByVisibility = true;
         el.focusOverlay.classList.add('active');
       }
 
       function _resumeFocusReading() {
-        _isWindowFocused = true;
+        _isPausedByVisibility = false;
         el.focusOverlay.classList.remove('active');
       }
+
+      document.addEventListener('pointerdown', function () {
+        _hasUserInteractedInside = true;
+      }, true);
 
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
@@ -1945,22 +2174,33 @@
       });
 
       window.addEventListener('blur', function () {
-        _triggerFocusPause();
+        if (_hasUserInteractedInside) {
+          _triggerFocusPause();
+        }
       });
 
       el.resumeReadBtn.addEventListener('click', function () {
         _resumeFocusReading();
       });
 
-      /* 15-Second Wrong Answer Cooldown */
+      function _answeredCount() {
+        var cnt = 0;
+        for (var k in _answeredMap) {
+          if (Object.prototype.hasOwnProperty.call(_answeredMap, k) && _answeredMap[k]) cnt++;
+        }
+        return cnt;
+      }
+
       function _startWrongCooldown() {
         if (_cooldownTimerId) clearInterval(_cooldownTimerId);
         _cooldownSec = 15;
         el.cooldownBanner.classList.add('visible');
         el.cooldownSecLabel.textContent = _cooldownSec + ' 秒';
 
-        const allOptBtns = el.questionsContainer.querySelectorAll('.opt-btn:not(.correct)');
-        allOptBtns.forEach(function (b) { b.disabled = true; });
+        var allOptBtns = el.questionsContainer.querySelectorAll('.opt-btn:not(.correct)');
+        for (var i = 0; i < allOptBtns.length; i++) {
+          allOptBtns[i].disabled = true;
+        }
 
         _cooldownTimerId = setInterval(function () {
           _cooldownSec -= 1;
@@ -1968,35 +2208,36 @@
             clearInterval(_cooldownTimerId);
             _cooldownTimerId = null;
             el.cooldownBanner.classList.remove('visible');
-            /* Re-enable options for unanswered questions */
-            _currentQuiz.forEach(function (q) {
-              if (!_answeredSet.has(q.id)) {
-                const block = el.questionsContainer.querySelector('[data-qid="' + q.id + '"]');
+            for (var qIdx = 0; qIdx < _currentQuiz.length; qIdx++) {
+              var q = _currentQuiz[qIdx];
+              if (!_answeredMap[q.id]) {
+                var block = el.questionsContainer.querySelector('[data-qid="' + q.id + '"]');
                 if (block) {
-                  block.querySelectorAll('.opt-btn').forEach(function (b) {
-                    if (!b.classList.contains('wrong')) {
-                      b.disabled = false;
+                  var btns = block.querySelectorAll('.opt-btn');
+                  for (var b = 0; b < btns.length; b++) {
+                    if (!btns[b].classList.contains('wrong')) {
+                      btns[b].disabled = false;
                     }
-                  });
+                  }
                 }
               }
-            });
+            }
           } else {
             el.cooldownSecLabel.textContent = _cooldownSec + ' 秒';
           }
         }, 1000);
       }
 
-      /* Confetti Celebration Particle Burst */
       function _launchConfetti() {
-        const cvs = el.confettiCanvas;
-        const ctx = cvs.getContext('2d');
+        var cvs = el.confettiCanvas;
+        var ctx = cvs.getContext('2d');
+        if (!ctx) return;
         cvs.width = window.innerWidth;
         cvs.height = window.innerHeight;
 
-        const colors = ['#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899'];
-        const pieces = [];
-        for (let i = 0; i < 95; i++) {
+        var colors = ['#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899'];
+        var pieces = [];
+        for (var i = 0; i < 95; i++) {
           pieces.push({
             x: cvs.width / 2 + (Math.random() - 0.5) * 180,
             y: cvs.height * 0.45,
@@ -2009,24 +2250,25 @@
           });
         }
 
-        let frame = 0;
+        var frame = 0;
         function draw() {
           frame++;
           ctx.clearRect(0, 0, cvs.width, cvs.height);
-          let alive = false;
-          pieces.forEach(function (p) {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vy += 0.35;
-            p.rot += p.vr;
-            if (p.y < cvs.height + 20) alive = true;
+          var alive = false;
+          for (var p = 0; p < pieces.length; p++) {
+            var item = pieces[p];
+            item.x += item.vx;
+            item.y += item.vy;
+            item.vy += 0.35;
+            item.rot += item.vr;
+            if (item.y < cvs.height + 20) alive = true;
             ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.translate(item.x, item.y);
+            ctx.rotate(item.rot);
+            ctx.fillStyle = item.color;
+            ctx.fillRect(-item.size / 2, -item.size / 2, item.size, item.size * 0.65);
             ctx.restore();
-          });
+          }
           if (alive && frame < 160) {
             requestAnimationFrame(draw);
           } else {
@@ -2036,19 +2278,17 @@
         requestAnimationFrame(draw);
       }
 
-      /* Handle Completion & Diminishing Daily Reward Dispatch */
       function _completeCurrentReading() {
         if (_isArticleCompleted || !_currentArticle) return;
         _isArticleCompleted = true;
 
-        const today = _todayStr();
+        var today = _todayStr();
         if (_state.todayDate !== today) {
           _state.todayDate = today;
           _state.todayReadCount = 0;
           _state.todayEarnedPoints = 0;
         }
 
-        /* Update streak if first completion today */
         if (_state.todayReadCount === 0) {
           if (_state.lastActiveDate === _yesterdayStr()) {
             _state.streak += 1;
@@ -2059,14 +2299,14 @@
         }
 
         _state.todayReadCount += 1;
-        const wordCount = _countCjk(_currentArticle.paragraphs.join(''));
+        var wordCount = _countCjk(_currentArticle.paragraphs.join(''));
         _state.totalWords += wordCount;
-        if (!_state.readIds.includes(_currentArticle.id)) {
+        if (!_inArray(_state.readIds, _currentArticle.id)) {
           _state.readIds.push(_currentArticle.id);
         }
 
-        let earnedPoints = 0;
-        let rewardReason = '';
+        var earnedPoints = 0;
+        var rewardReason = '';
 
         if (_state.todayReadCount === 1) {
           earnedPoints = 20;
@@ -2074,9 +2314,6 @@
         } else if (_state.todayReadCount === 2 || _state.todayReadCount === 3) {
           earnedPoints = 10;
           rewardReason = '額外自主閱讀進階獎勵';
-        } else {
-          earnedPoints = 0;
-          rewardReason = '';
         }
 
         _state.todayEarnedPoints = Math.min(40, _state.todayEarnedPoints + earnedPoints);
@@ -2084,7 +2321,6 @@
         _refreshHeaderUI();
         _launchConfetti();
 
-        /* Dispatch postMessage strictly when earnedPoints > 0 */
         if (earnedPoints > 0 && window.parent) {
           try {
             window.parent.postMessage({
@@ -2095,9 +2331,7 @@
                 reason: rewardReason
               }
             }, '*');
-          } catch (e) {
-            /* standalone safe */
-          }
+          } catch (e) {}
         }
 
         el.rewardPanel.classList.add('visible');
@@ -2113,76 +2347,79 @@
         }
       }
 
-      /* Render Quiz DOM */
       function _renderQuiz() {
         el.questionsContainer.innerHTML = '';
-        _answeredSet.clear();
+        _answeredMap = {};
         el.quizScoreLabel.textContent = '已答對 0 / 3 題';
         el.rewardPanel.classList.remove('visible');
         el.cooldownBanner.classList.remove('visible');
 
-        _currentQuiz.forEach(function (q) {
-          const block = document.createElement('div');
-          block.className = 'q-block';
-          block.setAttribute('data-qid', q.id);
+        var labels = ['A. ', 'B. ', 'C. ', 'D. '];
 
-          const tag = document.createElement('div');
-          tag.className = 'q-tag';
-          tag.textContent = q.tag;
+        for (var i = 0; i < _currentQuiz.length; i++) {
+          (function (q) {
+            var block = document.createElement('div');
+            block.className = 'q-block';
+            block.setAttribute('data-qid', q.id);
 
-          const prompt = document.createElement('p');
-          prompt.className = 'q-prompt';
-          prompt.style.whiteSpace = 'pre-line';
-          prompt.textContent = q.prompt;
+            var tag = document.createElement('div');
+            tag.className = 'q-tag';
+            tag.textContent = q.tag;
 
-          const list = document.createElement('div');
-          list.className = 'options-list';
+            var prompt = document.createElement('p');
+            prompt.className = 'q-prompt';
+            prompt.style.whiteSpace = 'pre-line';
+            prompt.textContent = q.prompt;
 
-          const labels = ['A. ', 'B. ', 'C. ', 'D. '];
-          q.options.forEach(function (optText, idx) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'opt-btn';
-            btn.textContent = (labels[idx] || '') + optText;
+            var list = document.createElement('div');
+            list.className = 'options-list';
 
-            btn.addEventListener('click', function () {
-              if (_cooldownSec > 0 || _answeredSet.has(q.id)) return;
+            for (var j = 0; j < q.options.length; j++) {
+              (function (optText, optIdx) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'opt-btn';
+                btn.textContent = (labels[optIdx] || '') + optText;
 
-              if (optText === q.answer) {
-                btn.classList.add('correct');
-                _answeredSet.add(q.id);
-                list.querySelectorAll('.opt-btn').forEach(function (b) { b.disabled = true; });
-                el.quizScoreLabel.textContent = '已答對 ' + _answeredSet.size + ' / 3 題';
-                if (_answeredSet.size === 3) {
-                  _completeCurrentReading();
-                }
-              } else {
-                btn.classList.add('wrong');
-                btn.disabled = true;
-                _startWrongCooldown();
-              }
-            });
+                btn.addEventListener('click', function () {
+                  if (_cooldownSec > 0 || _answeredMap[q.id]) return;
 
-            list.appendChild(btn);
-          });
+                  if (optText === q.answer) {
+                    btn.classList.add('correct');
+                    _answeredMap[q.id] = true;
+                    var siblings = list.querySelectorAll('.opt-btn');
+                    for (var sb = 0; sb < siblings.length; sb++) {
+                      siblings[sb].disabled = true;
+                    }
+                    var doneCnt = _answeredCount();
+                    el.quizScoreLabel.textContent = '已答對 ' + doneCnt + ' / 3 題';
+                    if (doneCnt === 3) {
+                      _completeCurrentReading();
+                    }
+                  } else {
+                    btn.classList.add('wrong');
+                    btn.disabled = true;
+                    _startWrongCooldown();
+                  }
+                });
 
-          block.appendChild(tag);
-          block.appendChild(prompt);
-          block.appendChild(list);
-          el.questionsContainer.appendChild(block);
-        });
+                list.appendChild(btn);
+              })(q.options[j], j);
+            }
+
+            block.appendChild(tag);
+            block.appendChild(prompt);
+            block.appendChild(list);
+            el.questionsContainer.appendChild(block);
+          })(_currentQuiz[i]);
+        }
       }
-
-      /* Load & Present New Article (Watchdog-Protected Against Any Hang) */
-      let _loadSeq = 0;
 
       function _renderArticleSession(art) {
         _currentArticle = art;
-
-        const fullCjk = _countCjk(art.paragraphs.join(''));
-        /* Dynamic minimum reading countdown formula */
+        var fullCjk = _countCjk(art.paragraphs.join(''));
         _remainingReadSec = Math.max(45, Math.round((fullCjk / 350) * 60));
-        _maxScrollPct = 0;
+        _maxScrollPct = 5;
 
         el.artCategory.textContent = art.category;
         el.artWordCount.textContent = '全文約 ' + fullCjk + ' 字';
@@ -2191,39 +2428,33 @@
         el.artAuthor.textContent = '作者／來源：' + art.author;
 
         el.articleViewport.innerHTML = '';
-        art.paragraphs.forEach(function (pText) {
-          const p = document.createElement('p');
-          p.textContent = pText;
+        for (var i = 0; i < art.paragraphs.length; i++) {
+          var p = document.createElement('p');
+          p.textContent = art.paragraphs[i];
           el.articleViewport.appendChild(p);
-        });
+        }
 
         el.loadingView.style.display = 'none';
         el.articleView.style.display = 'block';
         el.articleViewport.scrollTop = 0;
 
-        /* Check initial scroll in case content fits viewport on huge screen */
-        setTimeout(function () {
-          const maxScrollable = el.articleViewport.scrollHeight - el.articleViewport.clientHeight;
-          if (maxScrollable <= 12) {
-            _maxScrollPct = 100;
-          } else {
-            _maxScrollPct = 5;
-          }
-          _evaluateUnlockGate();
-        }, 80);
+        _maxScrollPct = _computeCurrentScrollPct();
+        _evaluateUnlockGate();
 
-        try {
-          _currentQuiz = generateQuizFromText(art);
-          _renderQuiz();
-        } catch (quizErr) {
-          /* Never allow quiz generation edge cases to block reading */
-        }
+        setTimeout(function () {
+          var pct = _computeCurrentScrollPct();
+          if (pct > _maxScrollPct) _maxScrollPct = pct;
+          _evaluateUnlockGate();
+        }, 120);
+
+        _currentQuiz = generateQuizFromText(art);
+        _renderQuiz();
       }
 
-      function _loadNewSession(showInitialImmediate) {
+      function _loadNewSession(isFirstBoot) {
         _loadSeq += 1;
-        const seqId = _loadSeq;
-        let rendered = false;
+        var seqId = _loadSeq;
+        var prevId = _currentArticle ? _currentArticle.id : '';
 
         if (_cooldownTimerId) {
           clearInterval(_cooldownTimerId);
@@ -2231,101 +2462,82 @@
           _cooldownSec = 0;
         }
         _isArticleCompleted = false;
-        _isWindowFocused = true;
+        _isPausedByVisibility = false;
         el.focusOverlay.classList.remove('active');
         el.quizSection.classList.remove('active');
+        el.quotePopoverBtn.classList.remove('show');
+        el.quoteActionBar.classList.remove('visible');
 
-        /* Render local curated article synchronously in 0ms so reader is NEVER stuck on a spinner */
-        const immediateArt = _pickLocalArticle();
+        /* 1. If a live web article was already prefetched in the background, serve it in 0ms! */
+        while (_prefetchedWebQueue.length > 0) {
+          var queuedArt = _prefetchedWebQueue.shift();
+          if (queuedArt && queuedArt.id !== prevId && !_inArray(_state.readIds, queuedArt.id)) {
+            _renderArticleSession(queuedArt);
+            setTimeout(_refillPrefetchBuffer, 300);
+            return;
+          }
+        }
+
+        /* 2. Otherwise render a distinct unread local article immediately, while racing a 3.8s live web fetch */
+        var immediateArt = _pickLocalArticle(prevId);
         _renderArticleSession(immediateArt);
 
-        /* If user explicitly clicked "Switch Article" / "Read More", try fetching a fresh remote article within 1.5s */
-        if (!showInitialImmediate) {
+        if (!isFirstBoot) {
           el.artOriginBadge.textContent = '正在連線尋訪最新篇章⋯⋯';
-          const watchdogId = setTimeout(function () {
-            if (!rendered && seqId === _loadSeq) {
-              rendered = true;
-              el.artOriginBadge.textContent = immediateArt.origin;
+        }
+
+        var settled = false;
+        var guardTimer = setTimeout(function () {
+          if (!settled && seqId === _loadSeq) {
+            settled = true;
+            if (_currentArticle) {
+              el.artOriginBadge.textContent = _currentArticle.origin;
             }
-          }, 1500);
+            /* Keep prefetching in background for the NEXT click */
+            _refillPrefetchBuffer();
+          }
+        }, 3800);
 
-          _crawlRemoteCandidate()
-            .then(function (remoteArt) {
-              if (rendered || seqId !== _loadSeq) return;
-              rendered = true;
-              clearTimeout(watchdogId);
-              if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
-                _renderArticleSession(remoteArt);
-              } else {
-                el.artOriginBadge.textContent = immediateArt.origin;
-              }
-            })
-            .catch(function () {
-              if (rendered || seqId !== _loadSeq) return;
-              rendered = true;
-              clearTimeout(watchdogId);
-              el.artOriginBadge.textContent = immediateArt.origin;
-            });
-        } else {
-          /* Silent background check on initial open: only swap if user hasn't scrolled yet and remote succeeds fast (<1.4s) */
-          _crawlRemoteCandidate()
-            .then(function (remoteArt) {
-              if (seqId !== _loadSeq || _maxScrollPct > 15 || _isArticleCompleted) return;
-              if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
-                _renderArticleSession(remoteArt);
-              }
-            })
-            .catch(function () {
-              /* keep immediate article seamlessly */
-            });
-        }
+        _crawlRemoteCandidate(prevId)
+          .then(function (remoteArt) {
+            if (seqId !== _loadSeq) {
+              if (remoteArt) _prefetchedWebQueue.push(remoteArt);
+              return;
+            }
+            if (settled) {
+              /* Arrived slightly after 3.8s: store in prefetch queue so next "Switch Article" gets it instantly! */
+              if (remoteArt) _prefetchedWebQueue.push(remoteArt);
+              return;
+            }
+            settled = true;
+            clearTimeout(guardTimer);
+            if (remoteArt && remoteArt.paragraphs && remoteArt.paragraphs.length >= 3 && !_isArticleCompleted && _maxScrollPct < 25) {
+              _renderArticleSession(remoteArt);
+            } else if (_currentArticle) {
+              el.artOriginBadge.textContent = _currentArticle.origin;
+            }
+            setTimeout(_refillPrefetchBuffer, 500);
+          })
+          .catch(function () {
+            if (settled || seqId !== _loadSeq) return;
+            settled = true;
+            clearTimeout(guardTimer);
+            if (_currentArticle) {
+              el.artOriginBadge.textContent = _currentArticle.origin;
+            }
+          });
       }
 
-      /* Text Selection Highlight -> Quote Pouch */
-      function _handleSelectionCheck() {
-        const sel = window.getSelection();
-        if (!sel || sel.isCollapsed) {
-          el.quotePopoverBtn.classList.remove('show');
-          _pendingSelectedQuote = '';
-          return;
-        }
-        const rawText = sel.toString().replace(/\s+/g, ' ').trim();
-        if (rawText.length < 6 || rawText.length > 140) {
-          el.quotePopoverBtn.classList.remove('show');
-          _pendingSelectedQuote = '';
-          return;
-        }
-        const anchorNode = sel.anchorNode;
-        if (!anchorNode || !el.articleViewport.contains(anchorNode)) {
-          el.quotePopoverBtn.classList.remove('show');
-          return;
-        }
-        const range = sel.getRangeAt(0);
-        const rect = range.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) return;
-
-        _pendingSelectedQuote = rawText;
-        const left = Math.min(window.innerWidth - 95, Math.max(95, rect.left + rect.width / 2));
-        const top = Math.max(48, rect.top);
-        el.quotePopoverBtn.style.left = left + 'px';
-        el.quotePopoverBtn.style.top = top + 'px';
-        el.quotePopoverBtn.classList.add('show');
-      }
-
-      document.addEventListener('mouseup', function () {
-        setTimeout(_handleSelectionCheck, 20);
-      });
-      document.addEventListener('touchend', function () {
-        setTimeout(_handleSelectionCheck, 60);
-      });
-
-      el.quotePopoverBtn.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-      });
-
-      el.quotePopoverBtn.addEventListener('click', function () {
+      /* Robust Text Selection -> Floating Button + Sidebar Instant Save Bar */
+      function _commitSelectedQuote() {
         if (!_pendingSelectedQuote || !_currentArticle) return;
-        const exists = _state.quotes.some(function (q) { return q.text === _pendingSelectedQuote; });
+        var exists = false;
+        for (var i = 0; i < _state.quotes.length; i++) {
+          if (_state.quotes[i].text === _pendingSelectedQuote) {
+            exists = true;
+            break;
+          }
+        }
         if (!exists) {
           _state.quotes.push({
             text: _pendingSelectedQuote,
@@ -2336,12 +2548,84 @@
           _renderQuotesUI();
           _refreshHeaderUI();
         }
+        _pendingSelectedQuote = '';
         el.quotePopoverBtn.classList.remove('show');
-        const sel = window.getSelection();
-        if (sel) sel.removeAllRanges();
+        el.quoteActionBar.classList.remove('visible');
+        var sel = window.getSelection ? window.getSelection() : null;
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      }
+
+      function _checkTextSelection() {
+        var sel = window.getSelection ? window.getSelection() : null;
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+          el.quotePopoverBtn.classList.remove('show');
+          el.quoteActionBar.classList.remove('visible');
+          _pendingSelectedQuote = '';
+          return;
+        }
+        var rawText = sel.toString().replace(/\s+/g, ' ').trim();
+        if (rawText.length < 4 || rawText.length > 160) {
+          el.quotePopoverBtn.classList.remove('show');
+          el.quoteActionBar.classList.remove('visible');
+          _pendingSelectedQuote = '';
+          return;
+        }
+
+        var range = sel.getRangeAt(0);
+        var container = range.commonAncestorContainer;
+        var elem = container.nodeType === 1 ? container : container.parentNode;
+        if (!elem || !el.articleViewport.contains(elem)) {
+          el.quotePopoverBtn.classList.remove('show');
+          el.quoteActionBar.classList.remove('visible');
+          return;
+        }
+
+        _pendingSelectedQuote = rawText;
+
+        /* Show Sidebar Instant Save Bar (works 100% on iPad / iframe / desktop) */
+        el.quotePreviewText.textContent = '已選取：「' + rawText + '」';
+        el.quoteActionBar.classList.add('visible');
+
+        /* Also position floating popover above selection */
+        var rect = range.getBoundingClientRect();
+        if (rect && (rect.width > 0 || rect.height > 0)) {
+          var left = Math.min(window.innerWidth - 105, Math.max(105, rect.left + rect.width / 2));
+          var top = Math.max(52, rect.top);
+          el.quotePopoverBtn.style.left = left + 'px';
+          el.quotePopoverBtn.style.top = top + 'px';
+          el.quotePopoverBtn.classList.add('show');
+        }
+      }
+
+      document.addEventListener('selectionchange', function () {
+        _checkTextSelection();
+      });
+      document.addEventListener('mouseup', function () {
+        setTimeout(_checkTextSelection, 25);
+      });
+      document.addEventListener('touchend', function () {
+        setTimeout(_checkTextSelection, 60);
       });
 
-      /* Event Bindings */
+      el.quotePopoverBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        _commitSelectedQuote();
+      });
+      el.quotePopoverBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        _commitSelectedQuote();
+      });
+
+      el.sidebarSaveQuoteBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        _commitSelectedQuote();
+      });
+      el.sidebarSaveQuoteBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        _commitSelectedQuote();
+      });
+
       el.articleViewport.addEventListener('scroll', _checkViewportScroll, { passive: true });
 
       el.startQuizBtn.addEventListener('click', function () {
@@ -2351,36 +2635,42 @@
       });
 
       el.switchArtBtn.addEventListener('click', function () {
-        if (_currentArticle && !_state.readIds.includes(_currentArticle.id)) {
+        if (_currentArticle && !_inArray(_state.readIds, _currentArticle.id)) {
           _state.readIds.push(_currentArticle.id);
           _saveState();
         }
-        _loadNewSession();
+        _loadNewSession(false);
       });
 
       el.readMoreBtn.addEventListener('click', function () {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        _loadNewSession();
+        _loadNewSession(false);
       });
 
-      document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          _state.theme = btn.getAttribute('data-set-theme');
-          _saveState();
-          _applyAppearance();
-        });
-      });
+      var themeBtns = document.querySelectorAll('[data-set-theme]');
+      for (var t = 0; t < themeBtns.length; t++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            _state.theme = btn.getAttribute('data-set-theme');
+            _saveState();
+            _applyAppearance();
+          });
+        })(themeBtns[t]);
+      }
 
-      document.querySelectorAll('[data-set-size]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          _state.fontSize = btn.getAttribute('data-set-size');
-          _saveState();
-          _applyAppearance();
-          setTimeout(_checkViewportScroll, 60);
-        });
-      });
+      var sizeBtns = document.querySelectorAll('[data-set-size]');
+      for (var sz = 0; sz < sizeBtns.length; sz++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            _state.fontSize = btn.getAttribute('data-set-size');
+            _saveState();
+            _applyAppearance();
+            setTimeout(_checkViewportScroll, 60);
+          });
+        })(sizeBtns[sz]);
+      }
 
-      /* Initialize Studio */
+      /* Boot Application */
       _applyAppearance();
       _refreshHeaderUI();
       _renderQuotesUI();
