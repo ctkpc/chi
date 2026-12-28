@@ -1560,10 +1560,11 @@
         return null;
       }
 
-      /* Attempt Remote Crawl Within Strict Hard 3.5s Ceiling, Fallback Seamlessly */
+      /* Attempt Remote Crawl Within Strict Hard 2.2s Ceiling, Fallback Seamlessly */
       async function _acquireNextArticle() {
+        let timerId = null;
         const hardDeadline = new Promise(function (resolve) {
-          setTimeout(function () { resolve(null); }, 3500);
+          timerId = setTimeout(function () { resolve(null); }, 2200);
         });
         let remoteArt = null;
         try {
@@ -1571,7 +1572,8 @@
         } catch (e) {
           remoteArt = null;
         }
-        if (remoteArt) {
+        if (timerId) clearTimeout(timerId);
+        if (remoteArt && Array.isArray(remoteArt.paragraphs) && remoteArt.paragraphs.length >= 3) {
           return remoteArt;
         }
         return _pickLocalArticle();
@@ -1617,6 +1619,14 @@
           });
         });
         return found;
+      }
+
+      /* Safe Sentence Splitter (Compatible with all WebViews & Browsers) */
+      function _splitIntoSentences(text) {
+        if (!text) return [];
+        const matches = text.match(/[^。！？]+[。！？]?/g);
+        if (!matches) return [text.trim()].filter(Boolean);
+        return matches.map(function (s) { return s.trim(); }).filter(Boolean);
       }
 
       /* Mutate a Detail Sentence to Produce Plausible Distractor */
@@ -1685,9 +1695,7 @@
         /* === Question 1: Contextual Vocabulary Restoration (from Para 2 or 3) === */
         const targetParas = [paras[1], paras[2]].filter(Boolean);
         const q1Para = targetParas[Math.floor(Math.random() * targetParas.length)] || paras[0];
-        const sentences = q1Para
-          .split(/(?<=[。！？])/)
-          .map(function (s) { return s.trim(); })
+        const sentences = _splitIntoSentences(q1Para)
           .filter(function (s) { return _countCjk(s) >= 16 && _countCjk(s) <= 85; });
 
         const chosenSent = sentences[Math.floor(Math.random() * sentences.length)] || q1Para.slice(0, 55);
@@ -1732,7 +1740,7 @@
         const detailCandidates = [];
 
         detailParas.forEach(function (p) {
-          const sents = p.split(/(?<=[。！？])/).map(function (s) { return s.trim(); });
+          const sents = _splitIntoSentences(p);
           sents.forEach(function (s) {
             const len = _countCjk(s);
             if (len >= 18 && len <= 72) {
@@ -1743,15 +1751,15 @@
         });
 
         detailCandidates.sort(function (a, b) { return b.priority - a.priority; });
-        const trueDetail = (detailCandidates[0] && detailCandidates[0].text) || paras[paras.length - 2].split(/(?<=[。！？])/)[0];
+        const trueDetail = (detailCandidates[0] && detailCandidates[0].text) || _splitIntoSentences(paras[paras.length - 2] || paras[0])[0];
 
         const d1 = _mutateDetailSentence(trueDetail, 0);
         const d2 = _mutateDetailSentence(
-          (detailCandidates[1] && detailCandidates[1].text) || paras[1].split(/(?<=[。！？])/)[0],
+          (detailCandidates[1] && detailCandidates[1].text) || _splitIntoSentences(paras[1] || paras[0])[0],
           1
         );
         const d3 = _mutateDetailSentence(
-          (detailCandidates[2] && detailCandidates[2].text) || paras[0].split(/(?<=[。！？])/)[0],
+          (detailCandidates[2] && detailCandidates[2].text) || _splitIntoSentences(paras[0])[0],
           2
         );
 
@@ -1777,9 +1785,7 @@
         const topKeyword = sortedTf[0] || article.title.slice(0, 2);
 
         const lastPara = paras[paras.length - 1];
-        const lastSentences = lastPara
-          .split(/(?<=[。！？])/)
-          .map(function (s) { return s.trim(); })
+        const lastSentences = _splitIntoSentences(lastPara)
           .filter(function (s) { return _countCjk(s) >= 12; });
         const closingLine = lastSentences[lastSentences.length - 1] || lastPara;
 
