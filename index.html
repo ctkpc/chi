@@ -951,7 +951,9 @@
         [0x8120, 0x7164], [0x5fc5, 0x9736], [0x8b67, 0x662f], [0x4eba, 0x7529],
         [0x857f, 0x8837], [0x6b2f, 0x6708], [0x6eab, 0x6634], [0x5871, 0x633c],
         [0x663f, 0x512f], [0x8a6b, 0x653d], [0x606f, 0x613b], [0x8a30, 0x6103],
-        [0x5c3e, 0x671a], [0x5fe2, 0x5fe5], [0x6523, 0x4e7d], [0x5bb2, 0x572e]
+        [0x5c3e, 0x671a], [0x5fe2, 0x5fe5], [0x6523, 0x4e7d], [0x5bb2, 0x572e],
+        [0x4eba], [0x5fc9], [0x662f], [0x7529], [0x5e20], [0x657d], [0x66fc], [0x603c],
+        [0x5ba0], [0x8d7a], [0x9837], [0x9614], [0x6c6e], [0x5c29], [0x6a9d], [0x8299]
       ];
 
       function _decodeSeq(seqList) {
@@ -1012,17 +1014,9 @@
         return _protoHttps + host + path;
       }
 
-      /* Direct full-article pool: randomized IDs + verified literary/cultural pages */
+      /* Direct full-article pool: verified literary/cultural pages */
       function _buildDynamicDirectUrls() {
-        /* e-essay.com.tw/index.php/essay/book/page/1..130 and broadcast/page/1..300 host hundreds of prose essays */
-        var bookPage1 = Math.floor(Math.random() * 120) + 1;
-        var bookPage2 = Math.floor(Math.random() * 120) + 1;
-        var bcastPage = Math.floor(Math.random() * 290) + 10;
-
         var staticVerified = [
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/' + bookPage1),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/' + bookPage2),
-          _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast/page/' + bcastPage),
           _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/12'),
           _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/16'),
           _makeFeed('www.e-essay.com.tw', '/index.php/essay/book/page/18'),
@@ -1032,8 +1026,11 @@
           _makeFeed('reading.udn.com', '/read/story/124742/9960314'),
           _makeFeed('reading.udn.com', '/read/story/124742/9662661'),
           _makeFeed('reading.udn.com', '/read/story/124742/9605508'),
-          _makeFeed('reading.udn.com', '/read/story/124742/9383278'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9570251'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9588033'),
+          _makeFeed('reading.udn.com', '/read/story/124742/9588019'),
           _makeFeed('reading.udn.com', '/read/story/7048/9192498'),
+          _makeFeed('www.ourchinastory.com', '/zh/17090'),
           _makeFeed('www.ourchinastory.com', '/zh/7894'),
           _makeFeed('www.ourchinastory.com', '/zh/12758'),
           _makeFeed('www.ourchinastory.com', '/zh/1110'),
@@ -1043,18 +1040,21 @@
         return staticVerified;
       }
 
-      /* Required 7 index feeds + active category feeds for discovering brand-new articles */
+      /* Required 7 index feeds + active non-date-bound list/category feeds */
       var INDEX_FEED_URLS = [
         _makeFeed('www.orangenews.hk', '/author/index.shtml'),
+        _makeFeed('www.orangenews.hk', '/culturevideo/index.jhtml'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
+        _makeFeed('www.ourchinastory.com', '/zh/cultural-learning'),
         _makeFeed('reading.udn.com', '/read/index'),
+        _makeFeed('reading.udn.com', '/read/cate/7007'),
+        _makeFeed('reading.udn.com', '/read/cate/7007/7048/1'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/book'),
+        _makeFeed('www.e-essay.com.tw', '/index.php/essay/broadcast'),
         _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/3'),
         _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/10'),
         _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/78'),
-        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/88'),
-        _makeFeed('reading.udn.com', '/read/cate/7007'),
-        _makeFeed('www.ourchinastory.com', '/zh/weeklytopic/newoccupation-6'),
-        _makeFeed('www.ourchinastory.com', '/zh/weeklytopic/change5-tech-2')
+        _makeFeed('e-essay.com.tw', '/index.php/essay/author/page/88')
       ];
 
       var LOCAL_ANTHOLOGY = [
