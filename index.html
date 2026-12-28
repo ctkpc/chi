@@ -1297,16 +1297,42 @@
         '我們': 1, '他們': 1, '她們': 1, '你們': 1, '自己': 1, '一個': 1, '一種': 1, '一些': 1, '一樣': 1, '一直': 1,
         '可以': 1, '可能': 1, '已經': 1, '沒有': 1, '不是': 1, '不會': 1, '不能': 1, '不要': 1, '不過': 1, '不僅': 1,
         '因為': 1, '所以': 1, '如果': 1, '雖然': 1, '然而': 1, '而且': 1, '或者': 1, '還是': 1, '只是': 1, '只有': 1,
-        '這個': 1, '那個': 1, '這些': 1, '那些': 1, '這裡': 1, '那裡': 1, '這樣': 1, '那樣': 1, '這麼': 1, '那麼': 1,
-        '甚麼': 1, '什麼': 1, '怎麼': 1, '怎樣': 1, '如何': 1, '其中': 1, '之後': 1, '之前': 1, '之間': 1, '之中': 1,
-        '時候': 1, '地方': 1, '東西': 1, '事情': 1, '許多': 1, '很多': 1, '往往': 1, '常常': 1, '總是': 1, '開始': 1,
-        '成為': 1, '覺得': 1, '發現': 1, '看見': 1, '聽見': 1, '知道': 1, '認為': 1, '透過': 1, '通過': 1, '對於': 1,
-        '關於': 1, '以及': 1, '於是': 1, '甚至': 1, '依然': 1, '仍然': 1, '彷彿': 1, '似乎': 1, '其實': 1, '原來': 1
+        '這個': 1, '那個': 1, '這些': 1, '那些': 1, '這裡': 1, '這裏': 1, '那裡': 1, '那裏': 1, '這樣': 1, '那樣': 1,
+        '這麼': 1, '那麼': 1, '甚麼': 1, '什麼': 1, '怎麼': 1, '怎樣': 1, '如何': 1, '其中': 1, '之後': 1, '之前': 1,
+        '之間': 1, '之中': 1, '時候': 1, '地方': 1, '東西': 1, '事情': 1, '許多': 1, '很多': 1, '往往': 1, '常常': 1,
+        '總是': 1, '開始': 1, '成為': 1, '覺得': 1, '發現': 1, '看見': 1, '聽見': 1, '知道': 1, '認為': 1, '透過': 1,
+        '通過': 1, '對於': 1, '關於': 1, '以及': 1, '於是': 1, '甚至': 1, '依然': 1, '仍然': 1, '彷彿': 1, '似乎': 1,
+        '其實': 1, '原來': 1, '目前': 1, '此外': 1, '同時': 1, '近年': 1, '如今': 1, '主要': 1, '包括': 1, '意味': 1,
+        '表示': 1, '指出': 1, '一個': 1, '一位': 1, '一名': 1, '大家': 1, '人們': 1, '個人': 1, '有人': 1
       };
 
-      var FALLBACK_TERMS_2 = ['歲月', '匠心', '智慧', '文化', '沉澱', '光陰', '從容', '堅韌', '清風', '初心', '境界', '韻味'];
+      /* Curated Literary & Cultural Vocabulary Dictionary (guarantees 100% genuine Chinese words, never random 2-char slices) */
+      var LITERARY_VOCAB_4 = [
+        '歷久彌堅', '歷久彌新', '差之毫釐', '失之千里', '嚴絲合縫', '素昧平生', '字裡行間', '字裏行間',
+        '捉襟見肘', '鬱鬱寡歡', '狼狽不堪', '苦中作樂', '耐人尋味', '惡性循環', '張弛有度', '朗朗上口',
+        '活靈活現', '慎終追遠', '不疾不徐', '白手起家', '守望相助', '一氣呵成', '日積月累', '舉重若輕',
+        '游刃有餘', '豁然開朗', '志同道合', '潛移默化', '千錘百煉', '順其自然', '心手合一', '循序漸進',
+        '巧奪天工', '獨木成林', '盤根錯節', '從容不迫', '波瀾壯闊', '實事求是', '淡泊名利', '一蹴而就',
+        '爭先恐後', '先入為主', '博古通今', '琳瑯滿目', '絡繹不絕', '相得益彰', '生生不息', '薪火相傳',
+        '引人入勝', '別具一格', '獨具匠心', '栩栩如生', '嘆為觀止', '觸類旁通', '溫故知新', '專心致志',
+        '持之以恆', '無微不至', '推陳出新', '融會貫通', '返璞歸真', '物換星移', '滄海桑田', '隨遇而安'
+      ];
+
+      var LITERARY_VOCAB_2 = [
+        '傳承', '傳統', '文化', '文明', '智慧', '匠心', '工藝', '技藝', '藝術', '美學', '歷史', '歲月',
+        '光陰', '記憶', '情懷', '哲理', '思維', '境界', '韻味', '意境', '靈魂', '精神', '底蘊', '風貌',
+        '沉澱', '淬鍊', '修煉', '磨練', '堅守', '堅持', '專注', '從容', '豁達', '內斂', '謙遜', '真誠',
+        '溫潤', '澄澈', '寧靜', '平靜', '喧囂', '浮躁', '迷茫', '焦慮', '挫折', '逆境', '考驗', '契機',
+        '啟發', '領悟', '體悟', '共鳴', '默契', '情誼', '溫情', '人情', '關懷', '尊重', '包容', '傾聽',
+        '探索', '創新', '突破', '蛻變', '滋養', '孕育', '守護', '見證', '延續', '融合', '交織', '凝聚',
+        '節奏', '步伐', '軌跡', '脈絡', '細節', '分寸', '底氣', '韌性', '定力', '初心', '熱忱', '風骨',
+        '古蹟', '文物', '典籍', '書香', '筆觸', '墨跡', '茶香', '晨霧', '晚霞', '山川', '生機', '活力',
+        '價值', '意義', '態度', '習慣', '視野', '格局', '胸懷', '修養', '品格', '風範', '典範', '瑰寶'
+      ];
+
+      var FALLBACK_TERMS_2 = ['歲月', '匠心', '智慧', '文化', '沉澱', '光陰', '從容', '堅韌', '初心', '境界', '韻味', '底蘊'];
       var FALLBACK_TERMS_3 = ['同理心', '生命力', '人情味', '大格局', '平常心', '歸屬感', '洞察力', '責任感'];
-      var FALLBACK_TERMS_4 = ['歷久彌新', '慢工細活', '豁達從容', '張弛有度', '潛移默化', '千錘百煉', '順其自然', '舉重若輕', '心手合一', '循序漸進'];
+      var FALLBACK_TERMS_4 = ['歷久彌新', '豁達從容', '張弛有度', '潛移默化', '千錘百煉', '順其自然', '舉重若輕', '心手合一', '薪火相傳', '獨具匠心'];
 
       var STORE_KEY = 'pk_cn_studio_state_v4';
       var _memStore = {};
@@ -2162,24 +2188,46 @@
           });
       }
 
+      /* Extract Genuine Chinese Words (NO blind sliding-window 2-char slicing!) */
       function _extractCandidateTerms(paragraphs, targetLen) {
         var found = [];
         var seen = {};
-        var particleGuard = /[的了著過嗎呢吧啊呀與及或而把被讓在從向對給於之乎者也]/;
+        var fullText = paragraphs.join('\n');
+
+        /* 1. First match curated literary/cultural vocabulary present in the text */
+        var dict = targetLen === 4 ? LITERARY_VOCAB_4 : (targetLen === 2 ? LITERARY_VOCAB_2 : []);
+        for (var d = 0; d < dict.length; d++) {
+          var word = dict[d];
+          if (fullText.indexOf(word) !== -1 && !seen[word]) {
+            seen[word] = 1;
+            found.push(word);
+          }
+        }
+
+        /* 2. Extract explicitly quoted 2~4 char key concepts in 「...」 or 『...』 */
+        var quoteRe = /[「『]([\u4e00-\u9fff]{2,4})[」』]/g;
+        var qm;
+        while ((qm = quoteRe.exec(fullText)) !== null) {
+          var qw = qm[1];
+          if (qw.length === targetLen && !STOP_WORDS[qw] && !/[的了著着過嗎呢吧啊呀裏裡上下前後內外中]/.test(qw) && !seen[qw]) {
+            seen[qw] = 1;
+            found.push(qw);
+          }
+        }
+
+        /* 3. Extract clean standalone 2~4 char terms delimited by punctuation / enumeration頓號 or grammatical boundaries */
+        var boundaryGuard = /[的了著着過嗎呢吧啊呀與及或而把被讓在從向對給於之乎者也裏裡上下前後內外中個位名種次件條座雙隻群些每各這那哪誰何很更最太都全只才就又再還卻並便即曾已正將要會能可該須得是為有沒無非別莫勿一二三四五六七八九十百千萬億兩半]/;
 
         for (var p = 0; p < paragraphs.length; p++) {
-          var clauses = paragraphs[p].split(/[，。！？；：「」『』、（）\s]+/);
-          for (var c = 0; c < clauses.length; c++) {
-            var cl = clauses[c];
+          /* Split by punctuation AND common function words so real disyllabic nouns/verbs stand alone */
+          var chunks = paragraphs[p].split(/[，。！？；：「」『』、（）《》—…\s的了著着過與及或而把被讓在從向對給於和跟同並卻但又也都很更最只才就]+/);
+          for (var c = 0; c < chunks.length; c++) {
+            var cl = chunks[c];
             if (!cl) continue;
-            if (cl.length === targetLen && /^[\u4e00-\u9fff]+$/.test(cl) && !particleGuard.test(cl) && !STOP_WORDS[cl]) {
-              if (!seen[cl]) { seen[cl] = 1; found.push(cl); }
-            } else if (cl.length > targetLen + 1) {
-              for (var i = 0; i <= cl.length - targetLen; i++) {
-                var sub = cl.slice(i, i + targetLen);
-                if (/^[\u4e00-\u9fff]+$/.test(sub) && !particleGuard.test(sub) && !STOP_WORDS[sub]) {
-                  if (!seen[sub]) { seen[sub] = 1; found.push(sub); }
-                }
+            if (cl.length === targetLen && /^[\u4e00-\u9fff]+$/.test(cl) && !boundaryGuard.test(cl) && !STOP_WORDS[cl]) {
+              if (!seen[cl]) {
+                seen[cl] = 1;
+                found.push(cl);
               }
             }
           }
@@ -2256,44 +2304,88 @@
 
       function generateQuizFromText(article) {
         var paras = article.paragraphs;
-        var targetParas = [];
-        if (paras[1]) targetParas.push(paras[1]);
-        if (paras[2]) targetParas.push(paras[2]);
-        var q1Para = targetParas.length > 0 ? targetParas[Math.floor(Math.random() * targetParas.length)] : paras[0];
 
-        var rawSents = _splitIntoSentences(q1Para);
-        var sentences = [];
-        for (var s = 0; s < rawSents.length; s++) {
-          var sc = _countCjk(rawSents[s]);
-          if (sc >= 16 && sc <= 85) sentences.push(rawSents[s]);
+        /* === Question 1: Contextual Vocabulary Restoration (ONLY pick sentences with a genuine idiom or curated literary word!) === */
+        var candidatePairs = [];
+        var scanOrder = [];
+        if (paras[1]) scanOrder.push(paras[1]);
+        if (paras[2]) scanOrder.push(paras[2]);
+        for (var sp = 0; sp < paras.length; sp++) {
+          if (sp !== 1 && sp !== 2) scanOrder.push(paras[sp]);
         }
-        var chosenSent = sentences.length > 0 ? sentences[Math.floor(Math.random() * sentences.length)] : q1Para.slice(0, 55);
 
+        for (var pIdx = 0; pIdx < scanOrder.length; pIdx++) {
+          var pSents = _splitIntoSentences(scanOrder[pIdx]);
+          for (var sIdx = 0; sIdx < pSents.length; sIdx++) {
+            var sText = pSents[sIdx];
+            var sc = _countCjk(sText);
+            if (sc < 16 || sc > 90) continue;
+
+            var hit4 = '';
+            for (var v4 = 0; v4 < LITERARY_VOCAB_4.length; v4++) {
+              if (sText.indexOf(LITERARY_VOCAB_4[v4]) !== -1) {
+                hit4 = LITERARY_VOCAB_4[v4];
+                break;
+              }
+            }
+            if (hit4) {
+              candidatePairs.push({ sent: sText, word: hit4, para: scanOrder[pIdx], prio: pIdx < 2 ? 4 : 3 });
+              continue;
+            }
+
+            var hit2 = '';
+            for (var v2 = 0; v2 < LITERARY_VOCAB_2.length; v2++) {
+              if (sText.indexOf(LITERARY_VOCAB_2[v2]) !== -1) {
+                hit2 = LITERARY_VOCAB_2[v2];
+                break;
+              }
+            }
+            if (hit2) {
+              candidatePairs.push({ sent: sText, word: hit2, para: scanOrder[pIdx], prio: pIdx < 2 ? 2 : 1 });
+            }
+          }
+        }
+
+        candidatePairs.sort(function (a, b) { return b.prio - a.prio; });
+
+        var chosenSent = '';
         var blankWord = '';
-        var idiomPool = ['歷久彌堅', '差之毫釐', '失之千里', '嚴絲合縫', '素昧平生', '字裡行間', '捉襟見肘', '鬱鬱寡歡', '狼狽不堪', '苦中作樂', '耐人尋味', '惡性循環', '張弛有度', '朗朗上口', '活靈活現', '慎終追遠', '不疾不徐', '白手起家', '守望相助', '一氣呵成', '日積月累', '舉重若輕', '游刃有餘', '豁然開朗', '志同道合'];
-        for (var i = 0; i < idiomPool.length; i++) {
-          if (chosenSent.indexOf(idiomPool[i]) !== -1) {
-            blankWord = idiomPool[i];
-            break;
+        var q1Para = paras[1] || paras[0];
+
+        if (candidatePairs.length > 0) {
+          var topPrio = candidatePairs[0].prio;
+          var topGroup = [];
+          for (var tg = 0; tg < candidatePairs.length; tg++) {
+            if (candidatePairs[tg].prio === topPrio) topGroup.push(candidatePairs[tg]);
+          }
+          var pickedPair = topGroup[Math.floor(Math.random() * topGroup.length)];
+          chosenSent = pickedPair.sent;
+          blankWord = pickedPair.word;
+          q1Para = pickedPair.para;
+        } else {
+          var fallbackSents = _splitIntoSentences(q1Para);
+          chosenSent = fallbackSents[0] || q1Para.slice(0, 55);
+          var cleanTerms = _extractCandidateTerms([chosenSent], 2);
+          blankWord = cleanTerms[0] || '';
+          if (!blankWord || chosenSent.indexOf(blankWord) === -1) {
+            /* Safe fallback: pick a 2-char noun from title if present in sentence */
+            var titleWords = _extractCandidateTerms([article.title], 2);
+            blankWord = (titleWords[0] && chosenSent.indexOf(titleWords[0]) !== -1) ? titleWords[0] : '';
           }
         }
 
+        var maskedSentence = blankWord ? chosenSent.replace(blankWord, '「______」') : chosenSent;
         if (!blankWord) {
-          var sentTerms2 = _extractCandidateTerms([chosenSent], 2);
-          if (sentTerms2.length > 0) {
-            blankWord = sentTerms2[Math.floor(sentTerms2.length / 2)];
-          } else {
-            var cleanOnly = chosenSent.replace(/[^\u4e00-\u9fff]/g, '');
-            blankWord = cleanOnly.slice(4, 6) || '智慧';
-          }
+          blankWord = '生活';
+          maskedSentence = '閱讀本段文字後，作者在字裡行間最想引導讀者細細體會的核心概念是「______」。';
         }
 
-        var maskedSentence = chosenSent.replace(blankWord, '「______」');
         var wordLen = blankWord.length;
         var otherParas = [];
         for (var op = 0; op < paras.length; op++) {
           if (paras[op] !== q1Para) otherParas.push(paras[op]);
         }
+        /* Distractors strictly come from curated vocabulary or genuine extracted words, NEVER random char slices */
         var otherTermsRaw = _extractCandidateTerms(otherParas, wordLen);
         var otherTerms = [];
         for (var ot = 0; ot < otherTermsRaw.length; ot++) {
