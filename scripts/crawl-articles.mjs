@@ -65,19 +65,14 @@ function sanitizeProseParagraph(rawLine) {
   if (!rawLine) return '';
   let s = decodeEntities(String(rawLine));
 
-  // 1. Strip Markdown images (even if caption/url contains nested parentheses or quotes)
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
-  // 2. Strip Markdown links pointing to images; unwrap normal text links [text](url) -> text
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
-  // 3. Strip bare URLs
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '\$1');
   s = s.replace(/https?:\/\/\S+/gi, '');
-  // 4. Reject or strip broken Markdown image remnants e.g. `](以Molly為靈感創作的龍泉寶劍...`
   if (/^\s*!?\s*\]\s*\(/.test(s)) return '';
   s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
 
-  // 5. Strip OurChinaStory top font-size widget & publish metadata prefix e.g. `A-A+刊登日期：2026-03-25編輯：埃菲導讀`
   s = s.replace(
     /^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/,
     ''
@@ -85,12 +80,10 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/^A-\s*A\+\s*/, '');
   s = s.replace(/^導讀\s*[：:]\s*/, '');
 
-  // 6. Strip e-essay / prose trailing source attribution & "▶認識作者" button tail
   s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
   s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
   s = s.replace(/[，,、\s]*認識作者[，,、\s]*$/g, '');
 
-  // 7. Strip parenthetical photo credits / source notes
   s = s.replace(
     /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g,
     ''
@@ -99,7 +92,6 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
 
-  // 8. Drop standalone metadata lines, OurChinaStory subheadings, cross-links, GDPR/Cookies & UDN promos
   if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
     return '';
   }
@@ -116,12 +108,22 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // Drop unpunctuated short section subheadings e.g. "雲南旅居理由多 文化體驗價更高" so they don't glue onto paragraphs
-  if (s.length <= 26 && !/[，。！？；：]/.test(s)) {
+  // Reject ALL recommended article card headlines containing pipe separator ANYWHERE (prefix, suffix, or glued cards)
+  if (/[｜|]/.test(s) && s.length <= 120) {
+    return '';
+  }
+  if (/[\u4e00-\u9fffA-Za-z0-9]{2,14}\s*[｜|]\s*[\u4e00-\u9fff「」《》0-9]{4,}/.test(s)) {
     return '';
   }
 
-  if (/[｜|]\s*[\u4e00-\u9fffA-Za-z0-9]{2,12}$/.test(s) && s.length <= 65) {
+  // Reject standalone video duration / card date lines & short headline-style lines without narrative commas/periods
+  if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
+    return '';
+  }
+  if (s.length <= 26 && !/[，。！？；：]/.test(s)) {
+    return '';
+  }
+  if (s.length <= 42 && /[？?！!]$/.test(s) && !/[，。；]/.test(s)) {
     return '';
   }
 
@@ -138,7 +140,7 @@ function sanitizeProseParagraph(rawLine) {
   }
 
   if (
-    /閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|探索深圳|一小時生活圈|灣區指南|非凡人事|時代英雄|傑出名人|國情專題|90秒看中國|十五五規劃|國安通識|長征之路|國策通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|Google News|月月話題投稿|點擊閱讀|下載\s*App/i.test(
+    /閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|探索深圳|一小時生活圈|灣區指南|非凡人事|時代英雄|傑出名人|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|長征之路|國策通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|Google News|月月話題投稿|點擊閱讀|下載\s*App/i.test(
       s
     )
   ) {
@@ -149,7 +151,6 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // 9. Reject author biography / columnist blurbs
   let bioScore = 0;
   if (/畢業|肄業|學位|博士|碩士|學系|師範/.test(s)) bioScore += 1;
   if (/曾任|現任|歷任|兼任|退休|任教|執教|主編|製作人|主持人/.test(s)) bioScore += 1;
@@ -166,15 +167,18 @@ function sanitizeProseParagraph(rawLine) {
 function cleanParagraphList(rawLines) {
   if (!Array.isArray(rawLines)) return [];
   const cleanedPass = [];
+  let consecutivePipeCards = 0;
 
   for (const raw of rawLines) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) continue;
 
+    // Hard stop when reaching bottom recommendation carousels, topic strips, bios, or privacy footers
     if (
-      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|猜你喜歡)\s*[：:]?$/i.test(
+      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|推薦閱讀|熱門文章|最新文章|猜你喜歡)\s*[：:>〉》]?$/i.test(
         trimmed
       ) ||
+      /^(?:非凡75年|十四五規劃|十五五規劃|改革開放)\s*[>〉》]?$/.test(trimmed) ||
       /^[▶►▸]\s*認識作者/.test(trimmed) ||
       /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待|閣下提供個人資料|資料保障主任|本網站使用\s*Cookies/i.test(
         trimmed
@@ -183,15 +187,24 @@ function cleanParagraphList(rawLines) {
       break;
     }
 
+    // If we see 2+ consecutive pipe-separated article cards after already collecting main body, we've entered the bottom related-articles zone -> break!
+    if (/[｜|]/.test(trimmed) && trimmed.length <= 120) {
+      consecutivePipeCards += 1;
+      if (cleanedPass.length >= 3 && consecutivePipeCards >= 2) {
+        break;
+      }
+      continue;
+    }
+
     const clean = sanitizeProseParagraph(trimmed);
     if (clean) {
+      consecutivePipeCards = 0;
       cleanedPass.push(clean);
     }
   }
 
   const stitched = [];
   for (const rawCur of cleanedPass) {
-    // Strip glued 2-part subheading prefixes from previously saved articles e.g. "雲南旅居理由多 文化體驗價更高目前，..."
     const cur = rawCur.replace(
       /^[\u4e00-\u9fff]{4,10}\s+[\u4e00-\u9fff]{4,10}(?=(?:目前|此外|同時|然而|如今|近年|過去|隨着|隨著|據悉|據統計|事實上|換言之|總括而言)[，、])/,
       ''
@@ -505,80 +518,4 @@ async function main() {
     for (const link of links.slice(0, 8)) {
       if (!queuedUrls.has(link)) {
         queuedUrls.add(link);
-        candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
-      }
-    }
-    await sleep(500);
-  }
-
-  const guaranteedDirects = [
-    { url: 'https://reading.udn.com/read/story/124742/9570251', cat: '文學獎精選', src: '聯合副刊' },
-    { url: 'https://reading.udn.com/read/story/124742/9588033', cat: '文學獎精選', src: '聯合副刊' },
-    { url: 'https://reading.udn.com/read/story/124742/9588019', cat: '文學獎精選', src: '聯合副刊' },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast/page/286', cat: '每週散文精選', src: '名家散文聯播' }
-  ];
-  for (const g of guaranteedDirects) {
-    if (!queuedUrls.has(g.url)) {
-      queuedUrls.add(g.url);
-      candidateQueue.push({ ...g, preferJina: false });
-    }
-  }
-
-  console.log(`=== Phase 2: Fetching & sanitizing ${candidateQueue.length} candidate articles ===`);
-  const freshArticles = [];
-  const seenIds = new Set();
-
-  for (const job of candidateQueue) {
-    if (freshArticles.length >= 30) break;
-
-    let raw = await fetchPage(job.url, job.preferJina);
-    let art = parseArticle(raw, job.url, job.cat, job.src);
-
-    if (!art) {
-      await sleep(800);
-      raw = await fetchPage(job.url, !job.preferJina);
-      art = parseArticle(raw, job.url, job.cat, job.src);
-    }
-
-    if (art && !seenIds.has(art.id)) {
-      seenIds.add(art.id);
-      freshArticles.push(art);
-      console.log(`  ✔ Accepted: [${art.author}] ${art.title} (${countCjk(art.paragraphs.join(''))} chars)`);
-    } else {
-      console.log(`  ✘ Skipped: ${job.url}`);
-    }
-    await sleep(600);
-  }
-
-  const merged = [...freshArticles];
-  for (const oldArt of existing) {
-    if (merged.length >= 50) break;
-    if (!oldArt || !oldArt.id || seenIds.has(oldArt.id)) continue;
-    if (isGenericSiteBannerTitle(oldArt.title)) continue;
-    if (/e\s*散文典藏/.test(oldArt.author || '')) continue;
-
-    const reCleanedParas = cleanParagraphList(oldArt.paragraphs || []);
-    if (verifyMetrics(oldArt.title, reCleanedParas)) {
-      seenIds.add(oldArt.id);
-      merged.push({
-        ...oldArt,
-        author: String(oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
-        paragraphs: reCleanedParas
-      });
-    }
-  }
-
-  const payload = {
-    updatedAt: new Date().toISOString(),
-    count: merged.length,
-    articles: merged
-  };
-
-  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
-  console.log(`=== Done: Saved ${merged.length} clean articles to articles.json ===`);
-}
-
-main().catch((err) => {
-  console.error('Fatal crawler error:', err);
-  process.exit(1);
-});
+        candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.p
