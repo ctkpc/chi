@@ -1658,7 +1658,7 @@
         s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
         if (!s) return '';
 
-        /* 8. Reject standalone metadata lines, OurChinaStory cross-links ("...｜文化新旅途"), privacy/cookie notices & UDN promos */
+        /* 8. Reject standalone metadata lines, OurChinaStory cross-links ("專欄｜標題" or "標題｜專欄"), privacy/cookie notices & UDN promos */
         if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
           return '';
         }
@@ -1668,8 +1668,18 @@
         if (/^(?:選自|摘自|節錄自|出自).*《.*》/.test(s) && s.length <= 60) {
           return '';
         }
-        /* Reject recommended article headlines containing pipe separator e.g. "在石窟裏上堂...｜文化新旅途" */
-        if (/[｜|]\s*[\u4e00-\u9fffA-Za-z0-9]{2,12}$/.test(s) && s.length <= 65) {
+        /* Reject recommended article headlines containing pipe separator ANYWHERE (prefix "深圳特區45年｜...", suffix "...｜文化新旅途", or glued cards) */
+        if (/[｜|]/.test(s) && s.length <= 120) {
+          return '';
+        }
+        if (/[\u4e00-\u9fffA-Za-z0-9]{2,14}\s*[｜|]\s*[\u4e00-\u9fff「」《》0-9]{4,}/.test(s)) {
+          return '';
+        }
+        /* Reject standalone video duration / card date lines & OurChinaStory topic carousel headers */
+        if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
+          return '';
+        }
+        if (/^(?:非凡75年|十四五規劃|十五五規劃|改革開放|文化新旅途|文物有料|無處不旅遊|聖誕好去處|灣區熱話|潮遊中國|國潮當道)\s*[>〉》]?$/.test(s)) {
           return '';
         }
         if (/^📰|(?:^|\s)(?:投稿／|【專欄】|【同場加映】)|同場加映|琅琅讀墨|優惠推薦|更多內容，敬請期待|(?:……|⋯⋯|\.{3,})看更多$/i.test(s)) {
@@ -1678,11 +1688,14 @@
         if (/^\S{1,12}\s*執筆\s*[｜|]/.test(s)) {
           return '';
         }
-        if (/閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|一小時生活圈|灣區指南|非凡人事|時代英雄|國情專題|90秒看中國|十五五規劃|國安通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|下載\s*App/i.test(s)) {
+        if (/閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|一小時生活圈|灣區指南|非凡人事|時代英雄|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|下載\s*App/i.test(s)) {
           return '';
         }
-        /* Reject nav-bar concatenation lines (long CJK text with zero sentence punctuation) */
+        /* Reject nav-bar concatenation lines or short headline-style lines without narrative commas/periods */
         if (s.length >= 24 && !/[，。！？；：]/.test(s)) {
+          return '';
+        }
+        if (s.length <= 42 && /[？?！!]$/.test(s) && !/[，。；]/.test(s)) {
           return '';
         }
 
