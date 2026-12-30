@@ -998,10 +998,10 @@
           return false;
         }
         var cjkChars = _countCjk(bodyText);
-        if (cjkChars < 400 || cjkChars > 3000) {
+        if (cjkChars < 600 || cjkChars > 3000) {
           return false;
         }
-        if ((paragraphCount || 0) < 3) {
+        if ((paragraphCount || 0) < 4) {
           return false;
         }
         var weight = 0;
@@ -1050,10 +1050,13 @@
         return staticVerified;
       }
 
-      /* Active prose & cultural list feeds (includes real OrangeNews Culture/Column hubs) */
+      /* Active prose & cultural list feeds (includes user-specified OrangeNews columnist hubs) */
       var INDEX_FEED_URLS = [
+        _makeFeed('www.orangenews.hk', '/columnist/391-%E4%BC%AF%E7%88%B5%E8%8C%B6%E8%B7%A1.shtml'),
+        _makeFeed('www.orangenews.hk', '/columnist/564-%E6%80%AA%E5%A5%87%E6%95%85%E4%BA%8B%E6%96%B0%E7%B7%A8.shtml'),
+        _makeFeed('www.orangenews.hk', '/columnist/567-%E9%99%B8%E5%B0%8F%E6%B7%91%E5%B0%88%E6%AC%84.shtml'),
+        _makeFeed('www.orangenews.hk', '/columnist/683-%E5%A6%8D%E7%BF%92%E5%85%B1%E4%BA%AB.shtml'),
         _makeFeed('www.orangenews.hk', '/html/culture/index.html'),
-        _makeFeed('www.orangenews.hk', '/topiccolumn/index.shtml'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning'),
         _makeFeed('reading.udn.com', '/read/index'),
@@ -1814,7 +1817,7 @@
         if (titleMatch && titleMatch[1]) {
           heading = titleMatch[1].split(/[-|_｜—]/)[0].trim();
         }
-        if (/文集簡介|作者簡介/.test(heading)) return null;
+        if (/文集簡介|作者簡介|AI\s*摘要|內容摘要|導讀|橙新聞|當代中國|琅琅悅讀/i.test(heading)) heading = '';
 
         var contentBody = mdText;
         var markerIdx = mdText.indexOf('Markdown Content:');
@@ -1823,12 +1826,21 @@
         }
 
         var rawLines = contentBody.split(/\n+/);
+        if (!heading) {
+          for (var hl = 0; hl < rawLines.length; hl++) {
+            var cand = rawLines[hl].replace(/^[#>*\-\s]+/, '').trim();
+            if (_countCjk(cand) >= 3 && cand.length <= 32 && !/AI\s*摘要|內容摘要|導讀|橙新聞|當代中國|琅琅悅讀|編輯推薦|相關文章/i.test(cand) && !/[。]/.test(cand)) {
+              heading = cand;
+              break;
+            }
+          }
+        }
         var paragraphs = _cleanParagraphArray(rawLines);
 
-        if (paragraphs.length < 3) return null;
+        if (paragraphs.length < 4) return null;
         var totalCjk = _countCjk(paragraphs.join(''));
-        if (totalCjk < 400 || totalCjk > 3000) return null;
-        if (!heading) heading = '精選人文篇章';
+        if (totalCjk < 600 || totalCjk > 3000) return null;
+        if (!heading || /文集簡介|作者簡介|AI\s*摘要/i.test(heading)) return null;
 
         if (!_verifyRenderMetrics(heading, paragraphs.join('\n'), paragraphs.length)) {
           return null;
