@@ -79,6 +79,19 @@ function sanitizeProseParagraph(rawLine) {
   );
   s = s.replace(/^A-\s*A\+\s*/, '');
   s = s.replace(/^導讀\s*[：:]\s*/, '');
+  s = s.replace(/\*{2,}/g, '');
+  if (/(?:\d{1,2}:\d{2}){2,}/.test(s)) {
+    const times = [...s.matchAll(/\d{1,2}:\d{2}/g)];
+    const lastT = times.at(-1);
+    if (lastT) {
+      const tail = s.slice((lastT.index || 0) + lastT.at(0).length);
+      if (!/[。]/.test(tail)) return '';
+      const idx = tail.search(/[\u4e00-\u9fff]{1,6}[「『，、：]/);
+      s = idx !== -1 && idx <= 80 ? tail.slice(idx).trim() : '';
+      if (!s) return '';
+    }
+  }
+
 
   s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
   s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
