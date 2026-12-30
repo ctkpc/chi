@@ -1043,14 +1043,17 @@
           _makeFeed('www.ourchinastory.com', '/zh/12758'),
           _makeFeed('www.ourchinastory.com', '/zh/1110'),
           _makeFeed('www.ourchinastory.com', '/zh/1203'),
-          _makeFeed('m.orangenews.hk', '/details?recommendId=1260670')
+          _makeFeed('apps.orangenews.hk', '/app/common/details_html?contentId=156230'),
+          _makeFeed('apps.orangenews.hk', '/app/common/details_html?contentId=1271152'),
+          _makeFeed('www.orangenews.hk', '/books/Vciqq2K/index.shtml')
         ];
         return staticVerified;
       }
 
-      /* Active prose & cultural list feeds (excludes e-essay book/author bio pages) */
+      /* Active prose & cultural list feeds (includes real OrangeNews Culture/Column hubs) */
       var INDEX_FEED_URLS = [
-        _makeFeed('www.orangenews.hk', '/culturevideo/index.jhtml'),
+        _makeFeed('www.orangenews.hk', '/html/culture/index.html'),
+        _makeFeed('www.orangenews.hk', '/topiccolumn/index.shtml'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning/cultural-heritage'),
         _makeFeed('www.ourchinastory.com', '/zh/cultural-learning'),
         _makeFeed('reading.udn.com', '/read/index'),
@@ -1643,17 +1646,18 @@
         }
         s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
 
-        /* 5. Strip OurChinaStory top font-size widget, video-player playlist strip & publish metadata prefix */
+        /* 5. Strip OurChinaStory & OrangeNews top metadata prefixes e.g. `A-A+刊登日期...` or `【橙訊】` */
         s = s.replace(/^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/, '');
         s = s.replace(/^A-\s*A\+\s*/, '');
         s = s.replace(/^導讀\s*[：:]\s*/, '');
+        s = s.replace(/^【橙訊】\s*/, '');
+        s = s.replace(/^AI摘要\s*/, '');
 
         /* Strip Markdown bold/italic markers (** or __) left over from Jina Reader */
         s = s.replace(/\*{2,}/g, '');
 
-        /* Strip OurChinaStory embedded video playlist / timestamp noise (e.g. "...7:557:557:26...11:38羅倫斯將軍...梅艷芳病逝形容「事出有因」") */
+        /* Strip OurChinaStory embedded video playlist / timestamp noise */
         if (/(?:\d{1,2}:\d{2}){2,}/.test(s)) {
-          /* Cut away everything up to the last video timestamp + trailing playlist card titles if real prose follows, else drop whole line */
           var lastTimeMatch = null;
           var timeRe = /\d{1,2}:\d{2}/g;
           var tm;
@@ -1662,11 +1666,9 @@
           }
           if (lastTimeMatch) {
             var afterLastTime = s.slice(lastTimeMatch.index + lastTimeMatch[0].length);
-            /* If the remainder has no sentence-ending period, the entire line is playlist garbage */
             if (!/[。]/.test(afterLastTime)) {
               return '';
             }
-            /* Strip unpunctuated playlist titles glued right after the last timestamp (e.g. "羅倫斯將軍 潮遊三國李焯芬李焯芬人生導航 讓人陶醉的樂章香港歌壇巨星梅艷芳病逝") before the first real clause */
             var firstClauseIdx = afterLastTime.search(/[\u4e00-\u9fff]{1,6}[「『，、：]/);
             if (firstClauseIdx !== -1 && firstClauseIdx <= 80) {
               s = afterLastTime.slice(firstClauseIdx).trim();
@@ -1676,34 +1678,47 @@
           }
         }
 
-        /* 6. Strip e-essay / prose trailing source attribution & "▶認識作者" widget e.g. `—— 選自鍾怡雯《我和我豢養的宇宙》▶認識作者，` */
+        /* 6. Strip e-essay / OrangeNews trailing source attribution & "▶認識作者" widget */
         s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
         s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
         s = s.replace(/[，,、\s]*認識作者[，,、\s]*$/g, '');
 
         /* 7. Strip parenthetical photo credits / source notes e.g. （圖片來源：XXX）、(圖／XXX)、【圖：XXX】 */
-        s = s.replace(/[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g, '');
+        s = s.replace(/[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/]|點擊書封)[^）)】\]]*[）)】\]]/g, '');
         s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
         if (!s) return '';
 
-        /* 8. Reject standalone metadata lines, OurChinaStory cross-links ("專欄｜標題" or "標題｜專欄"), privacy/cookie notices & UDN promos */
-        if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
+        /* 8. Reject standalone metadata lines, OurChinaStory & OrangeNews headline cards, privacy/cookie notices & UDN promos */
+        if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|責編|編輯|文|作者|出版社)[：:｜|\s]/i.test(s) && s.length < 55) {
           return '';
         }
-        if (/^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(s)) {
+        if (/^(?:本文轉自|本文轉載自|原題為|標題為編輯所擬|圖\s*[：:])/i.test(s) && s.length < 85) {
+          return '';
+        }
+        if (/^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]?/i.test(s) && s.length < 55) {
           return '';
         }
         if (/^(?:選自|摘自|節錄自|出自).*《.*》/.test(s) && s.length <= 60) {
           return '';
         }
-        /* Reject recommended article headlines containing pipe separator ANYWHERE (prefix "深圳特區45年｜...", suffix "...｜文化新旅途", or glued cards) */
+        /* Reject recommended article headlines containing pipe separator ANYWHERE */
         if (/[｜|]/.test(s) && s.length <= 120) {
           return '';
         }
         if (/[\u4e00-\u9fffA-Za-z0-9]{2,14}\s*[｜|]\s*[\u4e00-\u9fff「」《》0-9]{4,}/.test(s)) {
           return '';
         }
-        /* Reject standalone video duration / card date lines & OurChinaStory topic carousel headers */
+        /* CRITICAL FIX: Every genuine Chinese prose paragraph ends with terminal punctuation (。！？…」』）).
+           Any short/medium line (< 90 chars) WITHOUT a sentence-ending period/quote (like "橫店短劇體驗爆紅：388元當主角 清宮壞人最搶手"
+           or "AI時代 算力盡頭是電力？一片看懂中國布局") is a recommended article/video card headline — reject it! */
+        if (!/[。！？…」』）]$/.test(s) && s.length < 95) {
+          return '';
+        }
+        /* Also reject standalone clickbait/promo headlines that have no narrative period `。` and contain `？` or `：` with space-separated clauses */
+        if (!/[。]/.test(s) && s.length <= 52 && (/(?:一片看懂|懶人包|打卡新玩法|最搶手|大公開|必看|攻略)/.test(s) || /^[^，。]{4,18}[：:？?]\s*[^，。]{4,22}$/.test(s))) {
+          return '';
+        }
+
         if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
           return '';
         }
@@ -1716,10 +1731,9 @@
         if (/^\S{1,12}\s*執筆\s*[｜|]/.test(s)) {
           return '';
         }
-        if (/閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|一小時生活圈|灣區指南|非凡人事|時代英雄|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|下載\s*App/i.test(s)) {
+        if (/閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|一小時生活圈|灣區指南|非凡人事|時代英雄|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|下載\s*App|橙TV/i.test(s)) {
           return '';
         }
-        /* Reject nav-bar concatenation lines or short headline-style lines without narrative commas/periods */
         if (s.length >= 24 && !/[，。！？；：]/.test(s)) {
           return '';
         }
