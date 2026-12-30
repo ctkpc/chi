@@ -68,7 +68,7 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '\$1');
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
   s = s.replace(/https?:\/\/\S+/gi, '');
   if (/^\s*!?\s*\]\s*\(/.test(s)) return '';
   s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
@@ -427,4 +427,163 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       }
 
       const rawPList = [];
-      for (const m of
+      for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+        const pInner = m.at(1);
+        if (!pInner) continue;
+        const pText = stripTagsKeepInlineFlow(pInner);
+        for (const sub of pText.split(/\n+/)) {
+          if (sub.trim()) rawPList.push(sub.trim());
+        }
+      }
+      paragraphs = cleanParagraphList(rawPList);
+
+      if (paragraphs.length < 3) {
+        const flattened = stripTagsKeepInlineFlow(
+          cleanedHtml.replace(/<\/(?:div|p|tr|li|section|article|h[1-6])>/gi, '\n')
+        );
+        paragraphs = cleanParagraphList(flattened.split(/\n+/));
+      }
+    }
+
+    if (paragraphs.length > 0 && paragraphs.at(0) === title) {
+      paragraphs.shift();
+    }
+
+    if (!title || countCjk(title) < 2 || isGenericSiteBannerTitle(title)) return null;
+    if (!verifyMetrics(title, paragraphs)) return null;
+
+    let hash = 0;
+    const seed = url + title;
+    for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+
+    return {
+      id: `gh_${Math.abs(hash)}`,
+      category: categoryLabel,
+      title,
+      author: sourceLabel,
+      paragraphs
+    };
+  } catch (err) {
+    console.log(`  [ParseErr] ${url} -> ${err.message}`);
+    return null;
+  }
+}
+
+async function main() {
+  const outPath = path.resolve('articles.json');
+  let existing = [];
+  if (fs.existsSync(outPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+      if (parsed && Array.isArray(parsed.articles)) existing = parsed.articles;
+    } catch {}
+  }
+
+  const daySeed = Math.floor(Date.now() / 86400000);
+  const bcastOffsetA = (daySeed * 10) % 260;
+  const bcastOffsetB = ((daySeed + 9) * 10) % 260;
+
+  const indexHubs = [
+    { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
+    { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
+    { url: 'https://reading.udn.com/read/index', cat: '藝文精選', src: '琅琅悅讀', preferJina: false },
+    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetA}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetB}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: 'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage', cat: '中華文化遺產', src: '當代中國', preferJina: true },
+    { url: 'https://www.ourchinastory.com/zh/cultural-learning', cat: '文化精華', src: '當代中國', preferJina: true },
+    { url: 'https://www.orangenews.hk/culturevideo/index.jhtml', cat: '文化本事', src: '橙新聞文化專欄', preferJina: true }
+  ];
+
+  const candidateQueue = [];
+  const queuedUrls = new Set();
+
+  console.log('=== Phase 1: Discovering clean essay & cultural article links ===');
+  for (const hub of indexHubs) {
+    let raw = await fetchPage(hub.url, hub.preferJina);
+    let links = discoverArticleLinks(raw, hub.url);
+    if (links.length === 0) {
+      await sleep(1000);
+      raw = await fetchPage(hub.url, !hub.preferJina);
+      links = discoverArticleLinks(raw, hub.url);
+    }
+    console.log(`Hub [${hub.src}] -> discovered ${links.length} article links`);
+    for (const link of links.slice(0, 8)) {
+      if (!queuedUrls.has(link)) {
+        queuedUrls.add(link);
+        candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
+      }
+    }
+    await sleep(500);
+  }
+
+  const guaranteedDirects = [
+    { url: 'https://reading.udn.com/read/story/124742/9570251', cat: '文學獎精選', src: '聯合副刊' },
+    { url: 'https://reading.udn.com/read/story/124742/9588033', cat: '文學獎精選', src: '聯合副刊' },
+    { url: 'https://reading.udn.com/read/story/124742/9588019', cat: '文學獎精選', src: '聯合副刊' },
+    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast/page/286', cat: '每週散文精選', src: '名家散文聯播' }
+  ];
+  for (const g of guaranteedDirects) {
+    if (!queuedUrls.has(g.url)) {
+      queuedUrls.add(g.url);
+      candidateQueue.push({ ...g, preferJina: false });
+    }
+  }
+
+  console.log(`=== Phase 2: Fetching & sanitizing ${candidateQueue.length} candidate articles ===`);
+  const freshArticles = [];
+  const seenIds = new Set();
+
+  for (const job of candidateQueue) {
+    if (freshArticles.length >= 30) break;
+
+    let raw = await fetchPage(job.url, job.preferJina);
+    let art = parseArticle(raw, job.url, job.cat, job.src);
+
+    if (!art) {
+      await sleep(800);
+      raw = await fetchPage(job.url, !job.preferJina);
+      art = parseArticle(raw, job.url, job.cat, job.src);
+    }
+
+    if (art && !seenIds.has(art.id)) {
+      seenIds.add(art.id);
+      freshArticles.push(art);
+      console.log(`  ✔ Accepted: [${art.author}] ${art.title} (${countCjk(art.paragraphs.join(''))} chars)`);
+    } else {
+      console.log(`  ✘ Skipped: ${job.url}`);
+    }
+    await sleep(600);
+  }
+
+  const merged = [...freshArticles];
+  for (const oldArt of existing) {
+    if (merged.length >= 50) break;
+    if (!oldArt || !oldArt.id || seenIds.has(oldArt.id)) continue;
+    if (isGenericSiteBannerTitle(oldArt.title)) continue;
+    if (/e\s*散文典藏/.test(oldArt.author || '')) continue;
+
+    const reCleanedParas = cleanParagraphList(oldArt.paragraphs || []);
+    if (verifyMetrics(oldArt.title, reCleanedParas)) {
+      seenIds.add(oldArt.id);
+      merged.push({
+        ...oldArt,
+        author: String(oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
+        paragraphs: reCleanedParas
+      });
+    }
+  }
+
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    count: merged.length,
+    articles: merged
+  };
+
+  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
+  console.log(`=== Done: Saved ${merged.length} clean articles to articles.json ===`);
+}
+
+main().catch((err) => {
+  console.error('Crawler error caught safely:', err);
+});
