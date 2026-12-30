@@ -1,44 +1,17 @@
-name: Daily Chinese Reading Crawler
-
-on:
-  schedule:
-    - cron: '0 21 * * *'
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  crawl-and-update:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-
-      - name: Run Article Crawler & Filter
-        env:
-          NODE_TLS_REJECT_UNAUTHORIZED: '0'
-        run: node scripts/crawl-articles.mjs
-
       - name: Commit & Push updated articles.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp articles.json /tmp/articles.json.bak
-          git fetch origin "${GITHUB_REF_NAME}"
-          git reset --hard "origin/${GITHUB_REF_NAME}"
-          cp /tmp/articles.json.bak articles.json
-          git add articles.json
-          if git diff --staged --quiet; then
-            echo "No changes to articles.json today."
-          else
-            git commit -m "chore: auto-update daily reading pool ($(date -u +'%Y-%m-%d'))"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+          if [ -f articles.json ]; then
+            cp articles.json /tmp/articles.json.bak
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            mv /tmp/articles.json.bak articles.json
+            git add articles.json
+            if git diff --staged --quiet; then
+              echo "No changes to articles.json today."
+            else
+              git commit -m "chore: auto-update daily reading pool ($(date -u +'%Y-%m-%d'))"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
           fi
