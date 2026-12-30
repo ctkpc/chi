@@ -1643,10 +1643,38 @@
         }
         s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
 
-        /* 5. Strip OurChinaStory top font-size widget & publish metadata prefix e.g. `A-A+刊登日期：2026-03-25編輯：埃菲導讀` */
+        /* 5. Strip OurChinaStory top font-size widget, video-player playlist strip & publish metadata prefix */
         s = s.replace(/^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/, '');
         s = s.replace(/^A-\s*A\+\s*/, '');
         s = s.replace(/^導讀\s*[：:]\s*/, '');
+
+        /* Strip Markdown bold/italic markers (** or __) left over from Jina Reader */
+        s = s.replace(/\*{2,}/g, '');
+
+        /* Strip OurChinaStory embedded video playlist / timestamp noise (e.g. "...7:557:557:26...11:38羅倫斯將軍...梅艷芳病逝形容「事出有因」") */
+        if (/(?:\d{1,2}:\d{2}){2,}/.test(s)) {
+          /* Cut away everything up to the last video timestamp + trailing playlist card titles if real prose follows, else drop whole line */
+          var lastTimeMatch = null;
+          var timeRe = /\d{1,2}:\d{2}/g;
+          var tm;
+          while ((tm = timeRe.exec(s)) !== null) {
+            lastTimeMatch = tm;
+          }
+          if (lastTimeMatch) {
+            var afterLastTime = s.slice(lastTimeMatch.index + lastTimeMatch[0].length);
+            /* If the remainder has no sentence-ending period, the entire line is playlist garbage */
+            if (!/[。]/.test(afterLastTime)) {
+              return '';
+            }
+            /* Strip unpunctuated playlist titles glued right after the last timestamp (e.g. "羅倫斯將軍 潮遊三國李焯芬李焯芬人生導航 讓人陶醉的樂章香港歌壇巨星梅艷芳病逝") before the first real clause */
+            var firstClauseIdx = afterLastTime.search(/[\u4e00-\u9fff]{1,6}[「『，、：]/);
+            if (firstClauseIdx !== -1 && firstClauseIdx <= 80) {
+              s = afterLastTime.slice(firstClauseIdx).trim();
+            } else {
+              return '';
+            }
+          }
+        }
 
         /* 6. Strip e-essay / prose trailing source attribution & "▶認識作者" widget e.g. `—— 選自鍾怡雯《我和我豢養的宇宙》▶認識作者，` */
         s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
@@ -1732,19 +1760,18 @@
           }
         }
 
-        /* Stitch broken UDN inline-link fragments AND separate glued OurChinaStory subheadings */
+        /* Stitch ONLY genuine broken inline-link fragments (starts with comma/period or mid-sentence clause ending with comma/enumeration) */
         var stitched = [];
         for (var j = 0; j < cleanedList.length; j++) {
           var cur = cleanedList[j];
-          /* Fix OurChinaStory glued subheadings like "雲南旅居理由多 文化體驗價更高目前，雲南旅居..." -> strip short unpunctuated prefix before "目前，/此外，/同時，/然而，/近年，" */
           cur = cur.replace(/^[\u4e00-\u9fff]{4,10}\s+[\u4e00-\u9fff]{4,10}(?=(?:目前|此外|同時|然而|如今|近年|過去|隨着|隨著|據悉|據統計|事實上|換言之|總括而言)[，、])/, '');
 
           if (stitched.length > 0) {
             var prev = stitched[stitched.length - 1];
             var startsWithPunct = /^[，。！？；：、）】」』—…]/.test(cur);
-            /* Only treat prev as incomplete if it looks like mid-sentence prose (has commas/clauses, > 18 chars) rather than a short subheading */
-            var prevIncomplete = !/[。！？…」』）!:?]$/.test(prev) && prev.length >= 20 && prev.length < 320 && /[，、；：]/.test(prev);
-            if (startsWithPunct || prevIncomplete) {
+            /* Strict check: prev must end with a comma/enumeration/open-quote or mid-clause CJK WITHOUT digits/colons, never a headline! */
+            var prevEndsMidSentence = /[，、；：（「『]$/.test(prev) || (!/[。！？…」』）!:?0-9]$/.test(prev) && prev.length >= 28 && prev.length < 220 && /[，。]/.test(prev));
+            if (startsWithPunct || prevEndsMidSentence) {
               stitched[stitched.length - 1] = prev + cur;
               continue;
             }
