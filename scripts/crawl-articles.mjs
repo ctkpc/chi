@@ -108,7 +108,6 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // Reject ALL recommended article card headlines containing pipe separator ANYWHERE (prefix, suffix, or glued cards)
   if (/[｜|]/.test(s) && s.length <= 120) {
     return '';
   }
@@ -116,7 +115,6 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  // Reject standalone video duration / card date lines & short headline-style lines without narrative commas/periods
   if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
     return '';
   }
@@ -173,7 +171,6 @@ function cleanParagraphList(rawLines) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) continue;
 
-    // Hard stop when reaching bottom recommendation carousels, topic strips, bios, or privacy footers
     if (
       /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|推薦閱讀|熱門文章|最新文章|猜你喜歡)\s*[：:>〉》]?$/i.test(
         trimmed
@@ -187,7 +184,6 @@ function cleanParagraphList(rawLines) {
       break;
     }
 
-    // If we see 2+ consecutive pipe-separated article cards after already collecting main body, we've entered the bottom related-articles zone -> break!
     if (/[｜|]/.test(trimmed) && trimmed.length <= 120) {
       consecutivePipeCards += 1;
       if (cleanedPass.length >= 3 && consecutivePipeCards >= 2) {
@@ -211,12 +207,12 @@ function cleanParagraphList(rawLines) {
     );
 
     if (stitched.length > 0) {
-      const prev = stitched[stitched.length - 1];
+      const prev = stitched.at(-1) || '';
       const startsWithPunct = /^[，。！？；：、）】」』—…]/.test(cur);
       const prevIncomplete =
         !/[。！？…」』）!:?]$/.test(prev) && prev.length >= 20 && prev.length < 320 && /[，、；：]/.test(prev);
       if (startsWithPunct || prevIncomplete) {
-        stitched[stitched.length - 1] = prev + cur;
+        stitched.splice(-1, 1, prev + cur);
         continue;
       }
     }
@@ -304,18 +300,19 @@ function discoverArticleLinks(raw, baseUrl) {
   };
 
   for (const m of raw.matchAll(/href=["']([^"'#\s]+)["']/gi)) {
-    addCandidate(m[1]);
+    addCandidate(m.at(1));
   }
   for (const m of raw.matchAll(/https?:\/\/[^\s)"'<>]+/gi)) {
-    addCandidate(m[0]);
+    addCandidate(m.at(0));
   }
   for (const m of raw.matchAll(
     /["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/broadcast\/page\/\d+))["']/gi
   )) {
-    addCandidate(m[1]);
+    addCandidate(m.at(1));
   }
   for (const m of raw.matchAll(/recommendId[=:"']+(\d{5,})/gi)) {
-    if (m[1]) addCandidate(`https://m.orangenews.hk/details?recommendId=${m[1]}`);
+    const recId = m.at(1);
+    if (recId) addCandidate(`https://m.orangenews.hk/details?recommendId=${recId}`);
   }
 
   return found;
@@ -326,7 +323,7 @@ function extractRealEEssayTitle(cleanedHtml) {
     ...cleanedHtml.matchAll(/<(?:h2|h3|h4|strong|b)[^>]*>([\s\S]*?)<\/(?:h2|h3|h4|strong|b)>/gi)
   ];
   for (const m of tagCandidates) {
-    const t = stripTagsKeepInlineFlow(m[1] || '');
+    const t = stripTagsKeepInlineFlow(m.at(1) || '');
     if (
       countCjk(t) >= 2 &&
       t.length <= 24 &&
@@ -341,17 +338,10 @@ function extractRealEEssayTitle(cleanedHtml) {
     .map((l) => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
-  let firstLongIdx = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (countCjk(lines[i]) >= 35 && /[，。]/.test(lines[i])) {
-      firstLongIdx = i;
-      break;
-    }
-  }
-
+  const firstLongIdx = lines.findIndex((ln) => countCjk(ln) >= 35 && /[，。]/.test(ln));
   if (firstLongIdx > 0) {
-    for (let j = firstLongIdx - 1; j >= Math.max(0, firstLongIdx - 8); j--) {
-      const cand = lines[j];
+    const windowSlice = lines.slice(Math.max(0, firstLongIdx - 8), firstLongIdx).reverse();
+    for (const cand of windowSlice) {
       if (
         countCjk(cand) >= 2 &&
         cand.length <= 22 &&
@@ -382,8 +372,9 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
 
     if (raw.includes('Markdown Content:') || /^Title:\s+/m.test(raw)) {
       const tm = raw.match(/^Title:\s*(.+)$/m);
-      if (tm && tm[1]) {
-        const parts = tm[1].split(/\s*[-|_｜—]\s*/).map((x) => x.trim()).filter(Boolean);
+      const rawTitleLine = tm ? tm.at(1) : '';
+      if (rawTitleLine) {
+        const parts = rawTitleLine.split(/\s*[-|_｜—]\s*/).map((x) => x.trim()).filter(Boolean);
         title = parts.find((p) => !isGenericSiteBannerTitle(p)) || '';
       }
       const markerIdx = raw.indexOf('Markdown Content:');
@@ -425,8 +416,9 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
           cleanedHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ||
           cleanedHtml.match(/<h2[^>]*class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i) ||
           cleanedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-        if (h1m && h1m[1]) {
-          const parts = stripTagsKeepInlineFlow(h1m[1])
+        const h1Inner = h1m ? h1m.at(1) : '';
+        if (h1Inner) {
+          const parts = stripTagsKeepInlineFlow(h1Inner)
             .split(/\s*[-|_｜—]\s*/)
             .map((x) => x.trim())
             .filter(Boolean);
@@ -435,87 +427,4 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       }
 
       const rawPList = [];
-      for (const m of cleanedHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
-        if (!m[1]) continue;
-        const pText = stripTagsKeepInlineFlow(m[1]);
-        for (const sub of pText.split(/\n+/)) {
-          if (sub.trim()) rawPList.push(sub.trim());
-        }
-      }
-      paragraphs = cleanParagraphList(rawPList);
-
-      if (paragraphs.length < 3) {
-        const flattened = stripTagsKeepInlineFlow(
-          cleanedHtml.replace(/<\/(?:div|p|tr|li|section|article|h[1-6])>/gi, '\n')
-        );
-        paragraphs = cleanParagraphList(flattened.split(/\n+/));
-      }
-    }
-
-    if (paragraphs.length > 0 && paragraphs[0] === title) {
-      paragraphs.shift();
-    }
-
-    if (!title || countCjk(title) < 2 || isGenericSiteBannerTitle(title)) return null;
-    if (!verifyMetrics(title, paragraphs)) return null;
-
-    let hash = 0;
-    const seed = url + title;
-    for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
-
-    return {
-      id: `gh_${Math.abs(hash)}`,
-      category: categoryLabel,
-      title,
-      author: sourceLabel,
-      paragraphs
-    };
-  } catch (err) {
-    console.log(`  [ParseErr] ${url} -> ${err.message}`);
-    return null;
-  }
-}
-
-async function main() {
-  const outPath = path.resolve('articles.json');
-  let existing = [];
-  if (fs.existsSync(outPath)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(outPath, 'utf8'));
-      if (parsed && Array.isArray(parsed.articles)) existing = parsed.articles;
-    } catch {}
-  }
-
-  const daySeed = Math.floor(Date.now() / 86400000);
-  const bcastOffsetA = (daySeed * 10) % 260;
-  const bcastOffsetB = ((daySeed + 9) * 10) % 260;
-
-  const indexHubs = [
-    { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
-    { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
-    { url: 'https://reading.udn.com/read/index', cat: '藝文精選', src: '琅琅悅讀', preferJina: false },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetA}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetB}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
-    { url: 'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage', cat: '中華文化遺產', src: '當代中國', preferJina: true },
-    { url: 'https://www.ourchinastory.com/zh/cultural-learning', cat: '文化精華', src: '當代中國', preferJina: true },
-    { url: 'https://www.orangenews.hk/culturevideo/index.jhtml', cat: '文化本事', src: '橙新聞文化專欄', preferJina: true }
-  ];
-
-  const candidateQueue = [];
-  const queuedUrls = new Set();
-
-  console.log('=== Phase 1: Discovering clean essay & cultural article links ===');
-  for (const hub of indexHubs) {
-    let raw = await fetchPage(hub.url, hub.preferJina);
-    let links = discoverArticleLinks(raw, hub.url);
-    if (links.length === 0) {
-      await sleep(1000);
-      raw = await fetchPage(hub.url, !hub.preferJina);
-      links = discoverArticleLinks(raw, hub.url);
-    }
-    console.log(`Hub [${hub.src}] -> discovered ${links.length} article links`);
-    for (const link of links.slice(0, 8)) {
-      if (!queuedUrls.has(link)) {
-        queuedUrls.add(link);
-        candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.p
+      for (const m of
