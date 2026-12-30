@@ -9,8 +9,7 @@ const _GLYPH_FILTER = [
   [0x8b33, 0x6a17], [0x5249, 0x827f], [0x710f, 0x706d], [0x53fa, 0x4e4c],
   [0x7d31, 0x6735, 0x7529, 0x542b], [0x6bf7, 0x6165],
   [0x88d2, 0x8260], [0x8acc, 0x6be0], [0x525c, 0x5c37], [0x6baf, 0x5431],
-  [0x5468, 0x6baf], [0x5973, 0x9ebb], [0x6d31, 0x6d65, 0x563f], [0x8cad, 0x583e],
-  [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
+  [0x5468, 0x6baf], [0x5973, 0x9ebb], [0x6d31, 0x6d65, 0x563f], [0x8cad, 0x583e], [0x5133, 0x5415, 0x5f93], [0x5975, 0x573b, 0x8cad, 0x533a],
   [0x6e2f, 0x7330], [0x5396, 0x7330], [0x66c2, 0x5271], [0x970c, 0x6cd5, 0x9693, 0x7d31],
   [0x983f, 0x89dc], [0x5385, 0x4e77], [0x6cd5, 0x8f70, 0x526b], [0x656c, 0x6c92, 0x6515, 0x613b, 0x8a01],
   [0x6c3e, 0x56fd], [0x6c3e, 0x57ad], [0x597d, 0x962e], [0x597d, 0x960c],
@@ -68,18 +67,23 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '\$1');
   s = s.replace(/https?:\/\/\S+/gi, '');
   if (/^\s*!?\s*\]\s*\(/.test(s)) return '';
   s = s.replace(/\]\([^)\n]{0,120}\)/g, '');
 
+  // Strip OurChinaStory & OrangeNews top prefixes
   s = s.replace(
     /^(?:A-\s*A\+\s*)?刊登日期\s*[：:]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\s*(?:編輯\s*[：:]\s*\S+?)?(?:導讀\s*[：:]?\s*)?/,
     ''
   );
   s = s.replace(/^A-\s*A\+\s*/, '');
   s = s.replace(/^導讀\s*[：:]\s*/, '');
+  s = s.replace(/^【橙訊】\s*/, '');
+  s = s.replace(/^AI摘要\s*/, '');
   s = s.replace(/\*{2,}/g, '');
+
+  // Strip video playlist timestamp concatenation e.g. "7:557:557:26...11:38..."
   if (/(?:\d{1,2}:\d{2}){2,}/.test(s)) {
     const times = [...s.matchAll(/\d{1,2}:\d{2}/g)];
     const lastT = times.at(-1);
@@ -92,27 +96,31 @@ function sanitizeProseParagraph(rawLine) {
     }
   }
 
-
   s = s.replace(/\s*(?:——|──|--|—)+\s*(?:本文)?(?:選自|摘自|節錄自|出自)[^。！？\n]*$/g, '');
   s = s.replace(/\s*[▶►▸]\s*認識作者.*$/g, '');
   s = s.replace(/[，,、\s]*認識作者[，,、\s]*$/g, '');
 
   s = s.replace(
-    /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/])[^）)】\]]*[）)】\]]/g,
+    /[（(【\[][^）)】\]]*(?:圖片來源|資料圖片|圖片提供|相片來源|圖源|網路圖片|網上圖片|設計圖片|視覺中國|新華社|中新社|資料來源|攝影\s*[：:／/]|供圖|圖\s*[：:／/]|攝\s*[：:／/]|點擊書封)[^）)】\]]*[）)】\]]/g,
     ''
   );
 
   s = s.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
 
-  if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|編輯)[：:\s]/i.test(s) && s.length < 45) {
+  if (/^(?:刊登日期|發佈日期|發布日期|出版日期|責任編輯|責編|編輯|文|作者|出版社)[：:｜|\s]/i.test(s) && s.length < 55) {
+    return '';
+  }
+
+  if (/^(?:本文轉自|本文轉載自|原題為|標題為編輯所擬|圖\s*[：:])/i.test(s) && s.length < 85) {
     return '';
   }
 
   if (
-    /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]/i.test(
+    /^(?:圖說|圖為|上圖|下圖|左圖|右圖|圖片來源|延伸閱讀|相關文章|相關閱讀|編輯推薦|文集簡介|本書簡介|內容簡介|作者簡介|作者小傳|講者簡介)[：:\s]?/i.test(
       s
-    )
+    ) &&
+    s.length < 55
   ) {
     return '';
   }
@@ -128,10 +136,20 @@ function sanitizeProseParagraph(rawLine) {
     return '';
   }
 
-  if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
+  // GOLDEN STRUCTURAL RULE: Every genuine Chinese prose paragraph (< 95 chars) MUST end with terminal punctuation!
+  // Instantly eliminates card headlines like "橫店短劇體驗爆紅：388元當主角 清宮壞人最搶手" or "AI時代 算力盡頭是電力？一片看懂中國布局"
+  if (!/[。！？…」』）]$/.test(s) && s.length < 95) {
     return '';
   }
-  if (s.length <= 26 && !/[，。！？；：]/.test(s)) {
+  if (
+    !/[。]/.test(s) &&
+    s.length <= 52 &&
+    (/(?:一片看懂|懶人包|打卡新玩法|最搶手|大公開|必看|攻略)/.test(s) || /^[^，。]{4,18}[：:？?]\s*[^，。]{4,22}$/.test(s))
+  ) {
+    return '';
+  }
+
+  if (/^(?:[▶►▸]\s*\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2})$/.test(s)) {
     return '';
   }
   if (s.length <= 42 && /[？?！!]$/.test(s) && !/[，。；]/.test(s)) {
@@ -151,7 +169,7 @@ function sanitizeProseParagraph(rawLine) {
   }
 
   if (
-    /閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|探索深圳|一小時生活圈|灣區指南|非凡人事|時代英雄|傑出名人|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|長征之路|國策通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|Google News|月月話題投稿|點擊閱讀|下載\s*App/i.test(
+    /閣下提供個人資料|直接促銷用途|資料保障主任|免費取消訂閱|本網站使用\s*Cookies|改善您的瀏覽體驗|樂活灣區|飛凡香港|探索深圳|一小時生活圈|灣區指南|非凡人事|時代英雄|傑出名人|國情專題|90秒看中國|十五五規劃|十四五規劃|非凡75年|國安通識|長征之路|國策通識|更多專題|全產品速覽|暫停推薦|私隱政策|收集個人資料|版權所有|免費訂閱|追蹤我們|Google News|月月話題投稿|點擊閱讀|下載\s*App|橙TV/i.test(
       s
     )
   ) {
@@ -184,11 +202,14 @@ function cleanParagraphList(rawLines) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) continue;
 
+    // Hard stop at bottom recommendation zones, OrangeNews "編輯推薦 / 責編", OurChinaStory carousels, or GDPR notices
     if (
-      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|推薦閱讀|熱門文章|最新文章|猜你喜歡)\s*[：:>〉》]?$/i.test(
+      /^(?:#+\s*)?(?:作者簡介|作者小傳|關於作者|認識作者|文集簡介|本書簡介|內容簡介|延伸閱讀|相關文章|相關閱讀|編輯推薦|推薦閱讀|熱門文章|最新文章|猜你喜歡)\s*[：:>〉》]?$/i.test(
         trimmed
       ) ||
       /^(?:非凡75年|十四五規劃|十五五規劃|改革開放)\s*[>〉》]?$/.test(trimmed) ||
+      /^(?:責編|責任編輯)\s*[｜|：:]/.test(trimmed) ||
+      /^(?:本文轉自|本文轉載自).*授權/.test(trimmed) ||
       /^[▶►▸]\s*認識作者/.test(trimmed) ||
       /【同場加映】|琅琅讀墨優惠推薦|^📰\s*(?:投稿／|【專欄】)|^\S{1,12}\s*執筆\s*[｜|]|更多內容，敬請期待|閣下提供個人資料|資料保障主任|本網站使用\s*Cookies/i.test(
         trimmed
@@ -223,7 +244,8 @@ function cleanParagraphList(rawLines) {
       const prev = stitched.at(-1) || '';
       const startsWithPunct = /^[，。！？；：、）】」』—…]/.test(cur);
       const prevIncomplete =
-        !/[。！？…」』）!:?]$/.test(prev) && prev.length >= 20 && prev.length < 320 && /[，、；：]/.test(prev);
+        /[，、；：（「『]$/.test(prev) ||
+        (!/[。！？…」』）!:?0-9]$/.test(prev) && prev.length >= 28 && prev.length < 220 && /[，。]/.test(prev));
       if (startsWithPunct || prevIncomplete) {
         stitched.splice(-1, 1, prev + cur);
         continue;
@@ -298,13 +320,17 @@ function discoverArticleLinks(raw, baseUrl) {
       const abs = new URL(clean, baseUrl).href;
       if (seen.has(abs) || abs === baseUrl) return;
       if (/e-essay\.com\.tw\/index\.php\/essay\/(?:book|author)\b/i.test(abs)) return;
-      if (/\.(?:jpg|jpeg|png|webp|gif|svg|pdf|mp4)$/i.test(abs)) return;
+      if (/orangenews\.hk\/(?:tag|html|topiccolumn|author|special)\b/i.test(abs) && /index\.(?:s?html|jhtml)$/i.test(abs)) return;
+      if (/\.(?:jpg|jpeg|png|webp|gif|svg|pdf|mp4|css|js)$/i.test(abs)) return;
 
       const isMatch =
         /reading\.udn\.com\/read\/story\/\d+\/\d+/i.test(abs) ||
         /e-essay\.com\.tw\/index\.php\/essay\/broadcast\/page\/\d+/i.test(abs) ||
         /ourchinastory\.com\/zh\/\d{4,}/i.test(abs) ||
-        /orangenews\.hk\/(details\?recommendId=\d+|culturevideo\/.+\.jhtml)/i.test(abs);
+        // Real OrangeNews article URL patterns: /books/Vciqq2K/*.shtml, /culturevideo/VUtwJEl/*.shtml, /art/*.shtml, /details_html?contentId=*
+        /orangenews\.hk\/(?:books|culturevideo|art|theatre|music|culture|lifestyle|encylo|details|app\/common\/details_html)\/[A-Za-z0-9_-]+\/.+\.(?:shtml|jhtml|html)/i.test(abs) ||
+        /orangenews\.hk\/(?:details\?recommendId=\d+|app\/common\/details_html\?contentId=\d+)/i.test(abs) ||
+        /orangenews\.hk\/[a-z]+\/[A-Za-z0-9]{5,12}\//i.test(abs);
       if (isMatch) {
         seen.add(abs);
         found.push(abs);
@@ -319,13 +345,13 @@ function discoverArticleLinks(raw, baseUrl) {
     addCandidate(m.at(0));
   }
   for (const m of raw.matchAll(
-    /["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/broadcast\/page\/\d+))["']/gi
+    /["'](\/(?:zh\/\d{4,}|read\/story\/\d+\/\d+|index\.php\/essay\/broadcast\/page\/\d+|(?:books|culturevideo|art|theatre|culture)\/[A-Za-z0-9]{5,12}\/[^"'\s]+))["']/gi
   )) {
     addCandidate(m.at(1));
   }
-  for (const m of raw.matchAll(/recommendId[=:"']+(\d{5,})/gi)) {
-    const recId = m.at(1);
-    if (recId) addCandidate(`https://m.orangenews.hk/details?recommendId=${recId}`);
+  for (const m of raw.matchAll(/(?:contentId|recommendId)[=:"']+(\d{5,})/gi)) {
+    const cid = m.at(1);
+    if (cid) addCandidate(`https://apps.orangenews.hk/app/common/details_html?contentId=${cid}`);
   }
 
   return found;
@@ -370,7 +396,23 @@ function extractRealEEssayTitle(cleanedHtml) {
 
 function isGenericSiteBannerTitle(t) {
   if (!t) return true;
-  return /e\s*散文|琅琅悅讀|聯合新聞網|當代中國|橙新聞|Our\s*China\s*Story|Orange\s*News|^首頁$/i.test(t);
+  return /^e\s*散文$|^台灣e散文$|^琅琅悅讀$|^聯合新聞網$|^當代中國$|^橙新聞$|^書人書事$|^文化本事$|Our\s*China\s*Story|Orange\s*News|^首頁$/i.test(
+    t.trim()
+  );
+}
+
+function cleanArticleTitle(rawTitle) {
+  if (!rawTitle) return '';
+  let t = rawTitle.replace(/^[\u200b-\u200f\ufeff\s]+/, '').trim();
+  // Keep clean cultural prefixes like "薦書｜..." or strip site suffixes "- 書人書事 - 橙新聞"
+  const parts = t
+    .split(/\s+[-_—]\s+|\s*-\s*(?:橙新聞|書人書事|文化本事|當代中國|琅琅悅讀|聯合新聞網)/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  t = parts.find((p) => !isGenericSiteBannerTitle(p)) || '';
+  // Remove leading category tag if separated by pipe e.g. "薦書｜..." -> keep readable title
+  t = t.replace(/^(?:薦書|文化走訪|風雅中華|戲裡人|字裡人|藝文)\s*[｜|]\s*/, '').trim();
+  return t;
 }
 
 function parseArticle(raw, url, categoryLabel, sourceLabel) {
@@ -387,8 +429,7 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
       const tm = raw.match(/^Title:\s*(.+)$/m);
       const rawTitleLine = tm ? tm.at(1) : '';
       if (rawTitleLine) {
-        const parts = rawTitleLine.split(/\s*[-|_｜—]\s*/).map((x) => x.trim()).filter(Boolean);
-        title = parts.find((p) => !isGenericSiteBannerTitle(p)) || '';
+        title = cleanArticleTitle(rawTitleLine);
       }
       const markerIdx = raw.indexOf('Markdown Content:');
       const body = markerIdx !== -1 ? raw.slice(markerIdx + 17) : raw;
@@ -396,11 +437,11 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
 
       if (!title) {
         for (const ln of bodyLines) {
-          const cleanLn = ln.replace(/^[#>*\-\s]+/, '').trim();
+          const cleanLn = cleanArticleTitle(ln.replace(/^[#>*\-\s]+/, '').trim());
           if (
             countCjk(cleanLn) >= 2 &&
-            cleanLn.length <= 22 &&
-            !/[。！？]/.test(cleanLn) &&
+            cleanLn.length <= 28 &&
+            !/[。]/.test(cleanLn) &&
             !isGenericSiteBannerTitle(cleanLn) &&
             !/散文聯播|每週散文|作者|出處|回列表|瀏覽/i.test(cleanLn)
           ) {
@@ -431,11 +472,7 @@ function parseArticle(raw, url, categoryLabel, sourceLabel) {
           cleanedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const h1Inner = h1m ? h1m.at(1) : '';
         if (h1Inner) {
-          const parts = stripTagsKeepInlineFlow(h1Inner)
-            .split(/\s*[-|_｜—]\s*/)
-            .map((x) => x.trim())
-            .filter(Boolean);
-          title = parts.find((p) => !isGenericSiteBannerTitle(p)) || '';
+          title = cleanArticleTitle(stripTagsKeepInlineFlow(h1Inner));
         }
       }
 
@@ -496,19 +533,21 @@ async function main() {
   const bcastOffsetA = (daySeed * 10) % 260;
   const bcastOffsetB = ((daySeed + 9) * 10) % 260;
 
+  // Put OrangeNews real static Culture & Column hubs right at the top alongside OurChinaStory, UDN, and e-essay!
   const indexHubs = [
-    { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
-    { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
-    { url: 'https://reading.udn.com/read/index', cat: '藝文精選', src: '琅琅悅讀', preferJina: false },
-    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetA}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
-    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetB}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: 'https://www.orangenews.hk/html/culture/index.html', cat: '文化與書事', src: '橙新聞文化', preferJina: false },
+    { url: 'https://www.orangenews.hk/topiccolumn/index.shtml', cat: '文化專欄', src: '橙新聞專欄', preferJina: false },
     { url: 'https://www.ourchinastory.com/zh/cultural-learning/cultural-heritage', cat: '中華文化遺產', src: '當代中國', preferJina: true },
     { url: 'https://www.ourchinastory.com/zh/cultural-learning', cat: '文化精華', src: '當代中國', preferJina: true },
-    { url: 'https://www.orangenews.hk/culturevideo/index.jhtml', cat: '文化本事', src: '橙新聞文化專欄', preferJina: true }
+    { url: 'https://reading.udn.com/read/cate/7007/7048/1', cat: '名家副刊', src: '聯合副刊', preferJina: false },
+    { url: 'https://reading.udn.com/read/cate/7007', cat: '文學悅讀', src: '琅琅悅讀・看聯副', preferJina: false },
+    { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast', cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetA}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false },
+    { url: `http://www.e-essay.com.tw/index.php/essay/broadcast/list/${bcastOffsetB}`, cat: '每週散文精選', src: '名家散文聯播', preferJina: false }
   ];
 
-  const candidateQueue = [];
+  // Group discovered links per hub and interleave them so every source gets fair representation!
+  const perHubBuckets = [];
   const queuedUrls = new Set();
 
   console.log('=== Phase 1: Discovering clean essay & cultural article links ===');
@@ -521,19 +560,32 @@ async function main() {
       links = discoverArticleLinks(raw, hub.url);
     }
     console.log(`Hub [${hub.src}] -> discovered ${links.length} article links`);
-    for (const link of links.slice(0, 8)) {
+    const bucket = [];
+    for (const link of links.slice(0, 7)) {
       if (!queuedUrls.has(link)) {
         queuedUrls.add(link);
-        candidateQueue.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
+        bucket.push({ url: link, cat: hub.cat, src: hub.src, preferJina: hub.preferJina });
       }
     }
-    await sleep(500);
+    if (bucket.length > 0) perHubBuckets.push(bucket);
+    await sleep(450);
   }
 
+  // Round-robin interleave across all sources
+  const candidateQueue = [];
+  for (let round = 0; round < 7; round++) {
+    for (const b of perHubBuckets) {
+      const item = b.at(round);
+      if (item) candidateQueue.push(item);
+    }
+  }
+
+  // Verified evergreen direct articles (including OrangeNews 書人書事 essays)
   const guaranteedDirects = [
+    { url: 'https://apps.orangenews.hk/app/common/details_html?contentId=156230', cat: '書人書事', src: '橙新聞文化' },
+    { url: 'https://apps.orangenews.hk/app/common/details_html?contentId=1271152', cat: '書人書事', src: '橙新聞文化' },
     { url: 'https://reading.udn.com/read/story/124742/9570251', cat: '文學獎精選', src: '聯合副刊' },
     { url: 'https://reading.udn.com/read/story/124742/9588033', cat: '文學獎精選', src: '聯合副刊' },
-    { url: 'https://reading.udn.com/read/story/124742/9588019', cat: '文學獎精選', src: '聯合副刊' },
     { url: 'http://www.e-essay.com.tw/index.php/essay/broadcast/page/286', cat: '每週散文精選', src: '名家散文聯播' }
   ];
   for (const g of guaranteedDirects) {
@@ -543,12 +595,12 @@ async function main() {
     }
   }
 
-  console.log(`=== Phase 2: Fetching & sanitizing ${candidateQueue.length} candidate articles ===`);
+  console.log(`=== Phase 2: Fetching & sanitizing ${candidateQueue.length} interleaved candidate articles ===`);
   const freshArticles = [];
   const seenIds = new Set();
 
   for (const job of candidateQueue) {
-    if (freshArticles.length >= 30) break;
+    if (freshArticles.length >= 32) break;
 
     let raw = await fetchPage(job.url, job.preferJina);
     let art = parseArticle(raw, job.url, job.cat, job.src);
@@ -562,41 +614,4 @@ async function main() {
     if (art && !seenIds.has(art.id)) {
       seenIds.add(art.id);
       freshArticles.push(art);
-      console.log(`  ✔ Accepted: [${art.author}] ${art.title} (${countCjk(art.paragraphs.join(''))} chars)`);
-    } else {
-      console.log(`  ✘ Skipped: ${job.url}`);
-    }
-    await sleep(600);
-  }
-
-  const merged = [...freshArticles];
-  for (const oldArt of existing) {
-    if (merged.length >= 50) break;
-    if (!oldArt || !oldArt.id || seenIds.has(oldArt.id)) continue;
-    if (isGenericSiteBannerTitle(oldArt.title)) continue;
-    if (/e\s*散文典藏/.test(oldArt.author || '')) continue;
-
-    const reCleanedParas = cleanParagraphList(oldArt.paragraphs || []);
-    if (verifyMetrics(oldArt.title, reCleanedParas)) {
-      seenIds.add(oldArt.id);
-      merged.push({
-        ...oldArt,
-        author: String(oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
-        paragraphs: reCleanedParas
-      });
-    }
-  }
-
-  const payload = {
-    updatedAt: new Date().toISOString(),
-    count: merged.length,
-    articles: merged
-  };
-
-  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
-  console.log(`=== Done: Saved ${merged.length} clean articles to articles.json ===`);
-}
-
-main().catch((err) => {
-  console.error('Crawler error caught safely:', err);
-});
+      console.log(`  ✔ Accepted: [\${art.author}] \${art.title} (${countCjk(art.p
