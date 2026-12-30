@@ -1968,7 +1968,7 @@
           if (/login|register|privacy|terms|tag\/|author\/list/i.test(abs)) continue;
 
           var linkText = (a.textContent || '').trim();
-          var isKnown = /\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/.*\/\d+\.(jhtml|shtml)/i.test(abs);
+          var isKnown = /\/read\/story\/\d+|\/essay\/(book|broadcast)\/page\/\d+|ourchinastory\.com\/zh\/\d+|orangenews\.hk\/(?:author|books|culturevideo|art|theatre|special|lifestyle)\/[A-Za-z0-9_-]+\/.+\.(jhtml|shtml)|details\?recommendId=\d+/i.test(abs);
           if (isKnown || (_countCjk(linkText) >= 6 && /\d{2,}/.test(abs))) {
             seen[abs] = 1;
             links.push({ url: abs, prio: isKnown ? 2 : 1 });
