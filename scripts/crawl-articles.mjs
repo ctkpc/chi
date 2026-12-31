@@ -68,7 +68,7 @@ function sanitizeProseParagraph(rawLine) {
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/\S+(?:\s+"[^"]*")?\s*\)/gi, '');
   s = s.replace(/!?\[[^\]]*\]\(\s*https?:\/\/[^)]*\)/gi, '');
   s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/\S+\.(?:jpg|jpeg|png|webp|gif|svg)\b[^)]*\)/gi, '');
-  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '\$1');
+  s = s.replace(/\[([^\]]+)\]\(\s*https?:\/\/[^)]*\)/gi, '$1');
   s = s.replace(/https?:\/\/\S+/gi, '');
   if (/^\s*!?\s*\]\s*\(/.test(s)) return '';
   s = s.replace(/\]\([^)\n]+\)/g, '');
@@ -825,4 +825,43 @@ async function main() {
     }
 
     const merged = [...freshArticles];
-    for (const oldArt of existing
+    for (const oldArt of existing) {
+      if (merged.length >= 60) break;
+      if (!oldArt || !oldArt.title) continue;
+      const fixedTitle = cleanArticleTitle(oldArt.title || '');
+      const normOldTitle = fixedTitle.replace(/\s+/g, '');
+      const canonicalId = makeTitleId(fixedTitle);
+      if (!fixedTitle || isGenericSiteBannerTitle(fixedTitle)) continue;
+      if (seenIds.has(canonicalId) || seenTitles.has(normOldTitle)) continue;
+      if (/e\s*散文典藏/.test(oldArt.author || '')) continue;
+
+      const reCleanedParas = cleanParagraphList(oldArt.paragraphs || []);
+      if (inspectVerifyMetrics(fixedTitle, reCleanedParas).ok) {
+        seenIds.add(canonicalId);
+        seenTitles.add(normOldTitle);
+        merged.push({
+          ...oldArt,
+          id: canonicalId,
+          title: fixedTitle,
+          author: String(oldArt.author || '').replace(/.*e\s*散文.*/g, '名家散文聯播'),
+          paragraphs: reCleanedParas
+        });
+      }
+    }
+
+    const payload = {
+      updatedAt: new Date().toISOString(),
+      count: merged.length,
+      articles: merged
+    };
+
+    fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
+    console.log(`=== Done: Saved ${merged.length} unique, clean long-form articles to articles.json ===`);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('Crawler error caught safely:', err);
+});
