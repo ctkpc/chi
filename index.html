@@ -2119,10 +2119,13 @@
             var list = Array.isArray(data) ? data : (data && Array.isArray(data.articles) ? data.articles : []);
             var valid = [];
             var seenIds = {};
+            var seenTitles = {};
             for (var i = 0; i < list.length; i++) {
               var norm = _normalizeStaticEntry(list[i], i);
-              if (norm && !seenIds[norm.id]) {
+              var tKey = norm ? norm.title.replace(/\s+/g, '') : '';
+              if (norm && !seenIds[norm.id] && !seenTitles[tKey]) {
                 seenIds[norm.id] = 1;
+                seenTitles[tKey] = 1;
                 valid.push(norm);
               }
             }
